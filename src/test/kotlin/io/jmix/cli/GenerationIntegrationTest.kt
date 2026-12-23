@@ -8,12 +8,16 @@ import io.jmix.cli.template.TemplateCatalog
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * Generates a project from the real template artifact on global.repo.jmix.io.
+ * Generates projects from the real template artifact on global.repo.jmix.io.
  * Needs network; enable with JMIX_CLI_IT=true (set in CI).
  */
 @EnabledIfEnvironmentVariable(named = "JMIX_CLI_IT", matches = "true")
@@ -61,6 +65,31 @@ class GenerationIntegrationTest {
 
             val settings = Files.readString(target.resolve("settings.gradle"))
             assertTrue("rootProject.name = 'jmix-project'" in settings)
+        }
+    }
+
+    /** Templates may call any library on Studio's class path; the CLI has to ship what they use. */
+    @TestFactory
+    fun `renders every project template from the real artifact`(): List<DynamicTest> {
+        val repo = TemplateRepository(cacheDir = tempDir.resolve("cache"))
+        val latest = repo.fetchVersions().last()
+        val jar = repo.templatesJar(latest)
+
+        return TemplateCatalog(jar).use { it.projectTemplates() }.map { template ->
+            dynamicTest(template.id) {
+                val info = ProjectCreationInfo(
+                    name = "jmix-project",
+                    targetDir = tempDir.resolve(template.id),
+                    rootPackage = "com.company.jmixproject",
+                    projectId = "demo",
+                    jmixVersion = latest,
+                    templateMetadata = template.metadata,
+                    createGitRepository = false,
+                )
+                TemplateCatalog(jar).use { catalog ->
+                    ProjectGenerator(onWarning = { fail(it) }).generate(catalog.templateRoot(template.id), info)
+                }
+            }
         }
     }
 }

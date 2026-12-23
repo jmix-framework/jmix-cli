@@ -1,6 +1,7 @@
 package io.jmix.cli.generator
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TemplateEngineTest {
@@ -64,5 +65,15 @@ class TemplateEngineTest {
             mapOf("project_locales" to locales),
         )
         assertEquals("en,de", result)
+    }
+
+    @Test
+    fun `templates can call commons-lang3`() {
+        // The rest-service template generates its REST client credentials this way.
+        val result = TemplateEngine.render(
+            "<%def id = org.apache.commons.lang3.RandomStringUtils.randomAlphabetic(10)%>\${id}",
+            emptyMap(),
+        )
+        assertTrue(result.matches(Regex("[A-Za-z]{10}")), result)
     }
 }

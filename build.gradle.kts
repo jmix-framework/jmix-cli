@@ -31,6 +31,8 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.maven.artifact)
     implementation(libs.semver4j)
+    // Not used by the CLI code: Studio's project templates call it while they render.
+    runtimeOnly(libs.commons.lang3)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

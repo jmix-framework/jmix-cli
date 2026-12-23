@@ -1,5 +1,6 @@
 [versions]
 clikt = "5.1.0"
+commons-lang3 = "3.22.0"
 groovy = "5.1.0"
 gson = "2.14.0"
 jna = "5.14.0"
@@ -11,6 +12,7 @@ semver4j = "3.1.0"
 
 [libraries]
 clikt = { module = "com.github.ajalt.clikt:clikt", version.ref = "clikt" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
 groovy-templates = { module = "org.apache.groovy:groovy-templates", version.ref = "groovy" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
