@@ -160,9 +160,9 @@ every release image from the same commit. Publication requires both CI and
 packaging to succeed. The publish job verifies the asset checksums and checks
 that the tag still points to the tested commit.
 
-Workflow actions are pinned to upstream commit SHAs. When updating an action,
-verify the new SHA against its upstream release tag. When updating Gradle, set
-`distributionSha256Sum` to the published checksum for the selected ZIP from
+Workflows refer to actions by major version tag, such as `actions/checkout@v7`.
+When updating Gradle, set `distributionSha256Sum` to the published checksum for
+the selected ZIP from
 the [Gradle checksum reference](https://gradle.org/release-checksums/).
 
 If the tag was pushed but dispatch failed, rerun the failed **Auto Release**
