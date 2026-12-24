@@ -588,14 +588,16 @@ class NewCommand internal constructor(
         val metadata = state.template!!.metadata
         val prefix = metadata.param(TemplateParams.ROOT_PACKAGE)?.defaultValue ?: "com.company"
         val derived = "$prefix.${Validation.transformProjectNamespace(state.name!!)}"
+        val isKotlin = catalogFor(state.jmixVersion!!).isKotlinTemplate(state.template!!.id)
+        val validate = { pkg: String -> Validation.validateRootPackage(pkg, isKotlin) }
 
         packageOpt?.let { pkg ->
-            Validation.validateRootPackage(pkg)?.let { throw CliktError(it) }
+            validate(pkg)?.let { throw CliktError(it) }
             state = state.copy(rootPackage = pkg)
             return Outcome.AUTO
         }
         if (!interactive || !metadata.isVisibleParam(TemplateParams.ROOT_PACKAGE)) {
-            Validation.validateRootPackage(derived)?.let {
+            validate(derived)?.let {
                 throw CliktError("$it Pass a valid package with --package.")
             }
             state = state.copy(rootPackage = derived)
@@ -603,7 +605,7 @@ class NewCommand internal constructor(
         }
         return when (val answer = prompts.ask(
             "Enter base package", state.rootPackage ?: derived, allowBack = true,
-            validate = Validation::validateRootPackage,
+            validate = validate,
         )) {
             is Answer.Back -> Outcome.BACK
             is Answer.Value -> {
@@ -687,8 +689,9 @@ class NewCommand internal constructor(
 
     private fun stepLocales(): Outcome {
         val visible = state.template!!.metadata.isVisibleParam(TemplateParams.LOCALES)
-        localesOpt?.let {
-            state = state.copy(localeCodes = it)
+        localesOpt?.let { codes ->
+            validateLocales(codes)?.let { throw CliktError(it) }
+            state = state.copy(localeCodes = codes)
             return Outcome.AUTO
         }
         if (!interactive || !visible) {
@@ -699,7 +702,7 @@ class NewCommand internal constructor(
         fun askTyped(): Answer<String> = prompts.ask(
             "Enter locale codes (comma-separated)", state.localeCodes ?: "en", allowBack = true,
         ) { input ->
-            if (input.split(',').all { it.trim().isNotEmpty() }) null else "Locale codes cannot be empty"
+            if (input.split(',').any { it.isBlank() }) "Locale codes cannot be empty" else validateLocales(input)
         }
 
         val previous = state.localeCodes?.split(',')?.map { it.trim() }?.toSet() ?: setOf("en")
@@ -733,8 +736,11 @@ class NewCommand internal constructor(
         return Outcome.PROMPTED
     }
 
+    private fun validateLocales(codes: String): String? =
+        parseLocales(codes).firstNotNullOfOrNull { Validation.validateLocale(it.code) }
+
     private fun parseLocales(codes: String): List<JmixLocale> =
-        codes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        codes.split(',').map { Validation.normalizeLocale(it.trim()) }.filter { it.isNotEmpty() }
             .mapIndexed { index, code ->
                 JmixLocale(code = code, displayName = localeDisplayName(code), default = index == 0)
             }

@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 
 class NewCommandTest {
@@ -277,6 +278,147 @@ class NewCommandTest {
             )
             assertEquals(0, derived.statusCode, derived.stderr)
             assertEquals("// com.company.mydemo", Files.readString(derivedTarget.resolve("build.gradle")))
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a\\", "Shop\\u0022", "aux"])
+    fun `an invalid project name fails before template lookup`(name: String) {
+        FakeServer().use { server ->
+            server.publishApplicationTemplate()
+            val result = NewCommand(tempDir).test(
+                projectTestArgs(server, name) + listOf("--non-interactive", "--path", tempDir.resolve("out").toString()),
+            )
+
+            assertEquals(1, result.statusCode, result.stdout)
+            assertTrue(result.stderr.startsWith("Project name "), result.stderr)
+            assertTrue(server.requests.isEmpty())
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "--project-id | []             | Project id should start with a letter and contain letters and digits only.",
+            "--package    | com.aux.shop   | Root package cannot contain a name reserved by Windows, such as aux or con.",
+            "--package    | java.util.shop | Root package cannot start with java: Java reserves it.",
+            "--locales    | 'en\nserver.port=1' | $LOCALES_ERROR",
+            "--locales    | /../../../../../../../gradle/wrapper/gradle-wrapper | $LOCALES_ERROR",
+        ],
+    )
+    fun `an option that would break the project fails before generation`(option: String, value: String, error: String) {
+        FakeServer().use { server ->
+            server.publishApplicationTemplate()
+            val target = tempDir.resolve("out")
+            val result = NewCommand(tempDir).test(
+                locationTestArgs(server) + listOf("--non-interactive", "--path", target.toString(), option, value),
+            )
+
+            assertEquals(1, result.statusCode, result.stdout)
+            assertEquals("$error\n", result.stderr)
+            assertFalse(Files.exists(target))
+        }
+    }
+
+    @Test
+    fun `the locales option accepts regional and made-up codes`() {
+        FakeServer().use { server ->
+            server.publishProjectTemplates(
+                "application/template.json" to """{"version":1,"name":"Application","order":0}""",
+                "application/build.gradle" to LOCALES_TEMPLATE,
+                "application/messages_\${current_locale.code}.properties" to "",
+            )
+            val target = tempDir.resolve("out")
+            val result = NewCommand(tempDir).test(
+                locationTestArgs(server) +
+                    listOf("--non-interactive", "--path", target.toString(), "--locales", "en, pt_BR,zh-CN,zqloc,"),
+            )
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertEquals("// en,pt_BR,zh_CN,zqloc", Files.readString(target.resolve("build.gradle")))
+            // Jmix does not look for messages_zh-CN.properties.
+            assertTrue(Files.exists(target.resolve("messages_zh_CN.properties")))
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `manual locale input retries invalid codes`(raw: Boolean) {
+        FakeServer().use { server ->
+            server.publishApplicationTemplate(buildScript = LOCALES_TEMPLATE)
+            val target = tempDir.resolve("out")
+            val inputs = listOf("en,,de", "en,../x", "en,zqloc")
+            // "Other..." is the last entry of the locale list; consoles without the list ask for the codes at once.
+            val chooseOther = List(20) { "ArrowDown" } + listOf(" ", "Enter")
+            val result = testWizard(
+                locationTestArgs(server) - setOf("--locales", "en") + listOf("--path", target.toString()), raw,
+                chooseOther + inputs.flatMap { input -> input.map(Char::toString) + "Enter" },
+                inputs.joinToString("\n", postfix = "\n"),
+            )
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertTrue(result.stdout.contains("Locale codes cannot be empty"), result.stdout)
+            assertTrue(result.stdout.contains(LOCALES_ERROR), result.stdout)
+            assertEquals("// en,zqloc", Files.readString(target.resolve("build.gradle")))
+        }
+    }
+
+    private fun FakeServer.publishJavaAndKotlinTemplates() = publishProjectTemplates(
+        "application/template.json" to """{"version":1,"name":"Java Application","order":0}""",
+        "application/build.gradle" to "// \${project_rootPackage}",
+        "application-kotlin/template.json" to """{"version":1,"name":"Kotlin Application","order":1}""",
+        "application-kotlin/build.gradle" to "// \${project_rootPackage}",
+        "application-kotlin/src/main/kotlin/Demo.kt" to "class Demo",
+    )
+
+    @Test
+    fun `Kotlin keywords in the package fail only with a Kotlin template`() {
+        FakeServer().use { server ->
+            server.publishJavaAndKotlinTemplates()
+            fun generate(template: String, name: String, vararg options: String) = NewCommand(tempDir).test(
+                projectTestArgs(server, name) + listOf(
+                    "--non-interactive", "--template", template, "--path", tempDir.resolve("$template-$name").toString(),
+                ) + options,
+            )
+
+            val option = generate("application-kotlin", "demo", "--package", "com.object.shop")
+            assertEquals(1, option.statusCode, option.stdout)
+            assertEquals("$KOTLIN_KEYWORD_ERROR\n", option.stderr)
+            assertFalse(Files.exists(tempDir.resolve("application-kotlin-demo")))
+
+            val derived = generate("application-kotlin", "fun")
+            assertEquals(1, derived.statusCode, derived.stdout)
+            assertEquals("$KOTLIN_KEYWORD_ERROR Pass a valid package with --package.\n", derived.stderr)
+            assertFalse(Files.exists(tempDir.resolve("application-kotlin-fun")))
+
+            for (accepted in listOf(
+                generate("application", "demo", "--package", "com.object.shop"),
+                generate("application", "fun"),
+                generate("application-kotlin", "fun", "--package", "com.company.shop"),
+            )) {
+                assertEquals(0, accepted.statusCode, accepted.stderr)
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `manual package input retries Kotlin keywords with a Kotlin template`(raw: Boolean) {
+        FakeServer().use { server ->
+            server.publishJavaAndKotlinTemplates()
+            val target = tempDir.resolve("out")
+            // The first empty input takes the suggested com.company.fun.
+            val inputs = listOf("", "com.object.shop", "com.company.shop")
+            val result = testWizard(
+                projectTestArgs(server, "fun") + listOf("--template", "application-kotlin", "--path", target.toString()), raw,
+                inputs.flatMap { input -> input.map(Char::toString) + "Enter" },
+                inputs.joinToString("\n", postfix = "\n"),
+            )
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertTrue(Regex.fromLiteral(KOTLIN_KEYWORD_ERROR).findAll(result.stdout).count() >= 2, result.stdout)
+            assertEquals("// com.company.shop", Files.readString(target.resolve("build.gradle")))
         }
     }
 
@@ -777,5 +919,11 @@ class NewCommandTest {
         val command = nonInteractiveCommand(info(currentDir, targetDir), "application", true, currentDir, os = "Windows 11")
 
         assertEquals(true, command.contains("--path '${targetDir.toString().replace("'", "''")}'"), command)
+    }
+
+    private companion object {
+        const val LOCALES_ERROR = "Locale codes should look like de, pt_BR, or zh-Hans."
+        const val LOCALES_TEMPLATE = "// \${project_locales.collect { it.code }.join(',')}"
+        const val KOTLIN_KEYWORD_ERROR = "Root package cannot contain a Kotlin keyword, such as fun, object, or val."
     }
 }

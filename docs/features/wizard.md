@@ -77,7 +77,13 @@ draft; templates opened during a cancelled run are closed before returning home.
 - Without raw terminal support, use numbered lists and line input. Searchable
   lists accept `/query`, comma-separated toggle numbers, Enter to confirm,
   `<` to go back, and `q` to quit. Preserve locked and hidden selections.
-- Locale choices default to English, list Russian second, and allow custom codes.
+- The project name, package, project ID, and custom locale codes follow the
+  [input rules](project-generation.md#behavior-to-preserve). An invalid answer
+  shows the reason and repeats the question. The package suggested from the
+  project name is checked too: with a Kotlin template, the name `fun` suggests
+  `com.company.fun`, which has to be changed.
+- Locale choices default to English, list Russian second, and allow custom codes
+  of any language, such as `de`, `pt_BR`, or `zh-Hans`.
   Matching translation add-ons are suggested in the next step and remain optional.
 - The setup checklist offers Git initialization and the Agent Toolkit together.
   `--no-git` and `--no-agents-toolkit` remove an entry; when both are decided the

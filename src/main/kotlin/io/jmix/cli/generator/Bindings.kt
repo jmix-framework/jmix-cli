@@ -32,7 +32,7 @@ object Bindings {
     // Studio's CUBA_REPO_SOURCE — a nested Groovy template for one maven { } block.
     private const val REPO_SOURCE =
         "    maven {\n" +
-            "\${indent}    url = '\${config_repositoryUrl}'\n" +
+            "\${indent}    url = \${config_repositoryUrl}\n" +
             "<%if (isCredentialsToAdd) {%>\${indent}    credentials {\n" +
             "\${indent}        username(rootProject.hasProperty('\${Studio_REPOSITORY_USER_GRADLE_PROP}') ? rootProject['\${Studio_REPOSITORY_USER_GRADLE_PROP}'] : \${config_presentationRepositoryUser})\n" +
             "\${indent}        password(rootProject.hasProperty('\${Studio_REPOSITORY_PASSWORD_GRADLE_PROP}') ? rootProject['\${Studio_REPOSITORY_PASSWORD_GRADLE_PROP}'] : \${config_presentationRepositoryPassword})\n" +
@@ -127,7 +127,7 @@ object Bindings {
         }
         val hasCredentials = repo.user.isNotBlank() && repo.password.isNotBlank()
         val repoBinding = linkedMapOf<String, Any?>(
-            "config_repositoryUrl" to repo.url,
+            "config_repositoryUrl" to GroovyEscapeHelper.getLiteralTextByValue(repo.url),
             "isCredentialsToAdd" to hasCredentials,
             "Studio_REPOSITORY_USER_GRADLE_PROP" to REPOSITORY_USER_GRADLE_PROP,
             "Studio_REPOSITORY_PASSWORD_GRADLE_PROP" to REPOSITORY_PASSWORD_GRADLE_PROP,

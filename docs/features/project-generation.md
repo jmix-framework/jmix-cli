@@ -36,10 +36,33 @@ complete option reference.
   scriptlets in both paths and file contents. Copy excluded binary/static files
   unchanged, generate locale message files, and normalize the Gradle wrapper's
   line endings and executable permissions.
-- Each base package segment must be a Java identifier using lowercase letters,
-  digits, or underscores. Java keywords are rejected. The wizard validates
-  `--package`, manual input, and the package derived from the project name and
-  template defaults. If the automatic package is invalid, supply `--package`.
+- Check the project name, base package, project ID, and locale codes before
+  generating: they become file names, source code, and properties. The rules are
+  the same for the `name` argument, `--package`, `--project-id`, `--locales`,
+  manual input, and the package derived from the project name and template
+  defaults. If the automatic package is invalid, supply `--package`.
+  - Project name: 2 to 64 characters. The first is a letter, the others are
+    letters, digits, dashes, or underscores. Java keywords are rejected.
+  - Base package: up to 128 characters. Each segment must be a Java identifier
+    using lowercase letters, digits, or underscores. Java keywords and the first
+    segment `java` are rejected. A template with Kotlin sources also rejects
+    Kotlin's hard keywords, such as `fun` or `object`.
+  - Project ID: 2 to 7 letters and digits, a letter first. It can be empty if the
+    template does not require it.
+  - Locale code: 2 to 8 lowercase letters, then optionally a country after `_` or
+    `-` (`pt_BR`, `es-419`) or a script after `-` (`zh-Hans`, `sr-Latn-RS`). A
+    project for `zh-CN` gets the code `zh_CN`, because Jmix reads
+    `messages_zh_CN.properties`. Other shapes are rejected: a Jmix application
+    does not start with `EN` or `pt_br`, and it does not find the messages of
+    `zh-hans`. The language is not compared with a list, so the CLI also takes a
+    placeholder such as `zqloc`. Replace it before starting the application: Jmix
+    itself accepts only languages of two or three letters. `--locales` skips empty
+    entries and uses `en` if nothing is left; manual input rejects them.
+  - Letters are `A-Z` and `a-z`. Studio's own pattern, `A-z`, also takes
+    `[ \ ] ^ _` and a backtick.
+  - Names reserved by Windows (`con`, `prn`, `aux`, `nul`, `com1` to `com9`, and
+    `lpt1` to `lpt9`) are rejected on every system as a project name, a project
+    ID, or a package segment, because a project can move to Windows later.
 - Non-interactive output defaults to `./<name>`. The wizard asks before
   generating into a non-empty folder. Confirmation or `--force` allows
   overwriting files at matching paths. Choose another folder to keep the

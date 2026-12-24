@@ -35,6 +35,10 @@ class TemplateCatalog(jarPath: Path) : AutoCloseable {
     fun templateRoot(templateId: String): Path =
         fileSystem.getPath(PROJECT_TEMPLATES_DIR, templateId)
 
+    /** Kotlin sources in a template mean that Kotlin's keywords cannot be used in the base package. */
+    fun isKotlinTemplate(templateId: String): Boolean =
+        Files.walk(templateRoot(templateId)).use { files -> files.anyMatch { it.toString().endsWith(".kt") } }
+
     private fun readMetadata(templateDir: Path): TemplateMetadata {
         val file = templateDir.resolve(TEMPLATE_JSON)
         val json = if (Files.isRegularFile(file)) Files.readString(file) else ""

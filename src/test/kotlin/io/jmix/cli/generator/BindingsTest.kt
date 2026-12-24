@@ -77,6 +77,14 @@ class BindingsTest {
     }
 
     @Test
+    fun `an apostrophe in the repository URL is escaped in the build script`() {
+        val binding = Bindings.createBinding(info(repositories = listOf(Repository("https://example.com/it's"))))
+        val block = (binding["project_additionalRepositories"] as List<*>).single().toString()
+
+        assertTrue("url = 'https://example.com/it\\'s'\n" in block, block)
+    }
+
+    @Test
     fun `repository with credentials renders gradle property lookup`() {
         val binding = Bindings.createBinding(
             info(repositories = listOf(Repository("https://example.com/repo", "user1", "pass1"))),
