@@ -1,0 +1,32 @@
+name: Template Check
+
+# The project templates come from outside this repository, so they can break
+# without a commit here, and CI runs only on a push or a pull request.
+on:
+  workflow_dispatch:
+  schedule:
+    # Every day, away from the start of the hour, when GitHub delays scheduled runs.
+    # GitHub switches this schedule off after 60 days without activity in the
+    # repository. To switch it on again, enable the workflow on the Actions tab.
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  render-templates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Render every project template from the latest artifact
+        run: ./gradlew test --tests 'io.jmix.cli.GenerationIntegrationTest'
+        env:
+          JMIX_CLI_IT: "true"

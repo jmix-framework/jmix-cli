@@ -132,3 +132,9 @@ SMOKE_DIR="$(mktemp -d)"
 
 Use the generated wrapper, not a system Gradle installation. Include Java,
 Kotlin, or add-on templates when the changed behavior affects them.
+
+The templates can break without a commit here, so the
+[Template Check](../../.github/workflows/template-check.yml) workflow renders all
+of them from the latest published artifact every day. GitHub switches its
+schedule off after 60 days without activity in the repository. The workflow can
+also be started from the Actions tab.
