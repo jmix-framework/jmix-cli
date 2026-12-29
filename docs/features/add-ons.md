@@ -153,9 +153,9 @@ complete the CLI's add-on configuration.
 
 ## Code and verification
 
-- [AddonCatalog.kt](../../src/main/kotlin/io/jmix/cli/addon/AddonCatalog.kt) — metadata, compatibility, ordering, translations.
-- [AddonRepository.kt](../../src/main/kotlin/io/jmix/cli/repo/AddonRepository.kt) — API and validated cache.
-- [AddonInstaller.kt](../../src/main/kotlin/io/jmix/cli/generator/AddonInstaller.kt) — project integration.
+- [AddonCatalog.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/addon/AddonCatalog.kt) — metadata, compatibility, ordering, translations.
+- [AddonRepository.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/repo/AddonRepository.kt) — API and validated cache.
+- [AddonInstaller.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/AddonInstaller.kt) — project integration.
 - [GradleAddonMetadata.kt](../../src/main/kotlin/io/jmix/cli/env/GradleAddonMetadata.kt) and
   [addon-metadata.gradle](../../src/main/resources/io/jmix/cli/addon-metadata.gradle) — artifact resolution with the Gradle wrapper.
 - [NewCommand.kt](../../src/main/kotlin/io/jmix/cli/command/NewCommand.kt) and

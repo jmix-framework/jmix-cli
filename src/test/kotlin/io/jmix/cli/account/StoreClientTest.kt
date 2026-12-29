@@ -1,7 +1,7 @@
 package io.jmix.cli.account
 
 import com.google.gson.JsonParser
-import io.jmix.cli.FakeServer
+import io.jmix.generator.FakeServer
 import java.io.IOException
 import java.nio.file.Path
 import java.time.LocalDate

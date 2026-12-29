@@ -1,6 +1,6 @@
 package io.jmix.cli.env
 
-import io.jmix.cli.util.PlatformVersions
+import io.jmix.generator.util.PlatformVersions
 
 /**
  * JDK compatibility table ported from Studio's JdkVersions.java. Ranges are

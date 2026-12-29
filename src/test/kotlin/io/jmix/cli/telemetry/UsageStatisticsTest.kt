@@ -1,7 +1,7 @@
 package io.jmix.cli.telemetry
 
 import com.google.gson.JsonParser
-import io.jmix.cli.FakeServer
+import io.jmix.generator.FakeServer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Clock

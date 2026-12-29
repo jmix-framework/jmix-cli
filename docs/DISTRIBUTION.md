@@ -175,6 +175,12 @@ if the release is already published.
 Commit types decide releases: keep them accurate, and use `docs:`/`chore:`/`ci:`
 for changes that must not publish a release.
 
+For files below `jmix-project-generator/` the type says what a user of `jmix`
+gets. Use `feat`, `fix` or `perf` only if a user of `jmix` sees a difference.
+A change that only a server needs is a `chore(generator):`. Do not use `!` or
+`BREAKING CHANGE:` for the interface of the module. Every change there takes a
+pull request, and the reviewer checks the type.
+
 Pushing a `vX.Y.Z` tag manually still triggers the same release workflow when a
 hand-picked release point is needed.
 

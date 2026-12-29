@@ -7,8 +7,8 @@ import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import io.jmix.cli.util.CliHttp
-import io.jmix.cli.util.Http
 import io.jmix.cli.util.string
+import io.jmix.generator.util.Http
 import java.io.IOException
 import java.net.http.HttpClient
 import java.net.http.HttpRequest

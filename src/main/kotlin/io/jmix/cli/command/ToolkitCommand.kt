@@ -32,13 +32,13 @@ import io.jmix.cli.env.ToolkitStep
 import io.jmix.cli.trial.TrialArchive
 import io.jmix.cli.update.SelfUpdater
 import io.jmix.cli.util.describeIoError
-import io.jmix.cli.util.hostOf
 import io.jmix.cli.wizard.Answer
 import io.jmix.cli.wizard.PathCompleter
 import io.jmix.cli.wizard.Prompts
 import io.jmix.cli.wizard.StatusReporter
 import io.jmix.cli.wizard.WizardChoice
 import io.jmix.cli.wizard.WizardUiState
+import io.jmix.generator.util.hostOf
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.UncheckedIOException

@@ -1,8 +1,8 @@
 package io.jmix.cli.env
 
 import io.jmix.cli.WindowsConsole
-import io.jmix.cli.util.Http
-import io.jmix.cli.util.hostOf
+import io.jmix.generator.util.Http
+import io.jmix.generator.util.hostOf
 import java.io.File
 import java.io.IOException
 import java.io.UncheckedIOException

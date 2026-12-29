@@ -77,7 +77,7 @@ complete option reference.
   setup entry is unchecked.
   Its failure produces a warning and does not discard the project.
 - Report download progress through the callbacks in
-  [Downloads.kt](../../src/main/kotlin/io/jmix/cli/util/Downloads.kt): the
+  [Downloads.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/util/Downloads.kt): the
   template jar reports bytes against Content-Length, generation reports its
   phases (rendering, add-on resolution, Git).
 - Finish by printing the equivalent `jmix new <name> --non-interactive ...`
@@ -113,12 +113,13 @@ the command result and output intact.
 ## Code
 
 - [NewCommand.kt](../../src/main/kotlin/io/jmix/cli/command/NewCommand.kt) — workflow and options.
-- [template](../../src/main/kotlin/io/jmix/cli/template) and
-  [TemplateRepository.kt](../../src/main/kotlin/io/jmix/cli/repo/TemplateRepository.kt) — discovery and cache.
-- [ProjectRules.kt](../../src/main/kotlin/io/jmix/cli/generator/ProjectRules.kt) — defaults and checks of the settings.
-- [generator](../../src/main/kotlin/io/jmix/cli/generator) — bindings and rendering.
+- [template](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/template) and
+  [TemplateRepository.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/repo/TemplateRepository.kt) — discovery and cache.
+- [ProjectRules.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/ProjectRules.kt) — defaults and checks of the settings.
+- [ProjectGenerator.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/ProjectGenerator.kt) and
+  [Bindings.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/Bindings.kt) — rendering and bindings.
 - [GitSetup.kt](../../src/main/kotlin/io/jmix/cli/env/GitSetup.kt) — Git repository of the new project.
-- [JmixVersions.kt](../../src/main/kotlin/io/jmix/cli/util/JmixVersions.kt) — shared version logic.
+- [JmixVersions.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/util/JmixVersions.kt) — shared version logic.
 
 ## Verification
 

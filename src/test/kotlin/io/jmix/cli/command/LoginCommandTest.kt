@@ -1,18 +1,18 @@
 package io.jmix.cli.command
 
-import io.jmix.cli.FakeServer
-
-import com.github.ajalt.clikt.testing.test
-import com.github.ajalt.mordant.rendering.AnsiLevel
-import com.github.ajalt.mordant.terminal.Terminal
-import com.github.ajalt.mordant.terminal.TerminalRecorder
-import com.google.gson.JsonParser
 import io.jmix.cli.account.AccountEndpoints
 import io.jmix.cli.account.AccountRegion
 import io.jmix.cli.account.BrowserSignIn
 import io.jmix.cli.account.SessionStore
 import io.jmix.cli.account.jwt
 import io.jmix.cli.telemetry.UsageStatistics
+import io.jmix.generator.FakeServer
+
+import com.github.ajalt.clikt.testing.test
+import com.github.ajalt.mordant.rendering.AnsiLevel
+import com.github.ajalt.mordant.terminal.Terminal
+import com.github.ajalt.mordant.terminal.TerminalRecorder
+import com.google.gson.JsonParser
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder

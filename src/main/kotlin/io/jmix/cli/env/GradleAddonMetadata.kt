@@ -1,12 +1,12 @@
 package io.jmix.cli.env
 
 import com.google.gson.Gson
-import io.jmix.cli.generator.AddonInstaller
-import io.jmix.cli.generator.AddonMetadata
-import io.jmix.cli.generator.AddonMetadataSource
-import io.jmix.cli.generator.Bindings
-import io.jmix.cli.generator.ProjectCreationInfo
-import io.jmix.cli.generator.checkedProjectOutput
+import io.jmix.generator.AddonInstaller
+import io.jmix.generator.AddonMetadata
+import io.jmix.generator.AddonMetadataSource
+import io.jmix.generator.Bindings
+import io.jmix.generator.ProjectCreationInfo
+import io.jmix.generator.checkedProjectOutput
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path

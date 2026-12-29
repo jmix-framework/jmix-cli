@@ -286,15 +286,15 @@ quoted for the current platform, including spaces and apostrophes.
 - [TrialArchive.kt](../../src/main/kotlin/io/jmix/cli/trial/TrialArchive.kt) — download, unpack, version, demo list.
 - [CliHttp.kt](../../src/main/kotlin/io/jmix/cli/util/CliHttp.kt) and
   [Json.kt](../../src/main/kotlin/io/jmix/cli/util/Json.kt) — shared HTTP client and checked JSON reads.
-- [Http.kt](../../src/main/kotlin/io/jmix/cli/util/Http.kt) — requests with a limit for the complete response.
+- [Http.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/util/Http.kt) — requests with a limit for the complete response.
 
 ## Verification
 
 Run the account and trial tests, which talk to the in-process
-[FakeServer](../../src/test/kotlin/io/jmix/cli/FakeServer.kt) and need no network or account:
+[FakeServer](../../jmix-project-generator/src/testFixtures/kotlin/io/jmix/generator/FakeServer.kt) and need no network or account:
 
 ```shell
-./gradlew test --tests 'io.jmix.cli.account.*' --tests 'io.jmix.cli.trial.*' \
+./gradlew :test --tests 'io.jmix.cli.account.*' --tests 'io.jmix.cli.trial.*' \
     --tests 'io.jmix.cli.command.LoginCommandTest' --tests 'io.jmix.cli.command.LogoutCommandTest' \
     --tests 'io.jmix.cli.command.TrialCommandTest'
 ```

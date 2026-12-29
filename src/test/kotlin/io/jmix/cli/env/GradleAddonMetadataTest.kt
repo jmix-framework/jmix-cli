@@ -1,13 +1,13 @@
 package io.jmix.cli.env
 
 import com.google.gson.Gson
-import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonProjectProfile
-import io.jmix.cli.addon.CATALOG_JSON
-import io.jmix.cli.generator.AddonInstaller
-import io.jmix.cli.generator.ProjectCreationInfo
-import io.jmix.cli.generator.ProjectGenerator
-import io.jmix.cli.template.TemplateMetadata
+import io.jmix.generator.AddonInstaller
+import io.jmix.generator.ProjectCreationInfo
+import io.jmix.generator.ProjectGenerator
+import io.jmix.generator.addon.AddonCatalog
+import io.jmix.generator.addon.AddonProjectProfile
+import io.jmix.generator.addon.CATALOG_JSON
+import io.jmix.generator.template.TemplateMetadata
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path

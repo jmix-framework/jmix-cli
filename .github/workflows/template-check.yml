@@ -27,6 +27,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Render every project template from the latest artifact
-        run: ./gradlew test --tests 'io.jmix.cli.GenerationIntegrationTest'
+        run: ./gradlew :jmix-project-generator:test --tests 'io.jmix.generator.GenerationIntegrationTest'
         env:
           JMIX_CLI_IT: "true"

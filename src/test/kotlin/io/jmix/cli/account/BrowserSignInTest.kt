@@ -1,6 +1,6 @@
 package io.jmix.cli.account
 
-import io.jmix.cli.FakeServer
+import io.jmix.generator.FakeServer
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder

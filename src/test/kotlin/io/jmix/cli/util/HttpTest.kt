@@ -1,6 +1,7 @@
 package io.jmix.cli.util
 
 import com.sun.net.httpserver.HttpServer
+import io.jmix.generator.util.Http
 import java.net.InetSocketAddress
 import java.net.http.HttpTimeoutException
 import java.time.Duration

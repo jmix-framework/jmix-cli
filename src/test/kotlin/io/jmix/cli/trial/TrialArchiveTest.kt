@@ -1,7 +1,7 @@
 package io.jmix.cli.trial
 
 import com.sun.net.httpserver.HttpServer
-import io.jmix.cli.FakeServer
+import io.jmix.generator.FakeServer
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

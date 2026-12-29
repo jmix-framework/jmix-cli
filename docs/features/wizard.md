@@ -148,11 +148,13 @@ draft; templates opened during a cancelled run are closed before returning home.
 - [ToolkitCommand.kt](../../src/main/kotlin/io/jmix/cli/command/ToolkitCommand.kt) — `agent-toolkit` questions and Back.
 - [Prompts.kt](../../src/main/kotlin/io/jmix/cli/wizard/Prompts.kt) — rendering, input, and fallbacks.
 - [StatusReporter.kt](../../src/main/kotlin/io/jmix/cli/wizard/StatusReporter.kt) — activity indicator for slow steps.
-- [wizard](../../src/main/kotlin/io/jmix/cli/wizard) — banner, validation, and path completion.
+- [wizard](../../src/main/kotlin/io/jmix/cli/wizard) — banner and path completion.
+- [Validation.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/Validation.kt) — checks of typed answers.
 
 ## Verification and demo
 
-Run `./gradlew test --tests 'io.jmix.cli.wizard.*'` and exercise the real CLI in
+Run `./gradlew :test --tests 'io.jmix.cli.wizard.*'` and
+`./gradlew :jmix-project-generator:test --tests 'io.jmix.generator.ValidationTest'`, and exercise the real CLI in
 both terminal modes. Cover back/forward navigation, English/Russian quit shortcuts,
 text and search containing `q` and `й`, selection retention, template-included add-ons
 omitted, and narrow/resized terminals.

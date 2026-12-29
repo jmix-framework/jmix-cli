@@ -18,3 +18,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "jmix-cli"
+
+include(":jmix-project-generator")

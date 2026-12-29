@@ -1,11 +1,11 @@
 package io.jmix.cli.trial
 
-import io.jmix.cli.FakeServer
 import io.jmix.cli.account.AccountRegion
 import io.jmix.cli.account.SessionStore
 import io.jmix.cli.account.issuesTokens
 import io.jmix.cli.account.storeClient
 import io.jmix.cli.command.shellQuote
+import io.jmix.generator.FakeServer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate

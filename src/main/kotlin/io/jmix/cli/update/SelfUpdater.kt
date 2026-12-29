@@ -1,11 +1,11 @@
 package io.jmix.cli.update
 
-import io.jmix.cli.util.Http
-import io.jmix.cli.util.contentLength
-import io.jmix.cli.util.copyHttpBody
-import io.jmix.cli.util.copyWithProgress
 import io.jmix.cli.util.describeIoError
-import io.jmix.cli.util.hostOf
+import io.jmix.generator.util.Http
+import io.jmix.generator.util.contentLength
+import io.jmix.generator.util.copyHttpBody
+import io.jmix.generator.util.copyWithProgress
+import io.jmix.generator.util.hostOf
 import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException

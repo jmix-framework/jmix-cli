@@ -2,9 +2,9 @@ package io.jmix.cli.env
 
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
-import io.jmix.cli.util.Http
-import io.jmix.cli.util.copyHttpBody
-import io.jmix.cli.util.hostOf
+import io.jmix.generator.util.Http
+import io.jmix.generator.util.copyHttpBody
+import io.jmix.generator.util.hostOf
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient

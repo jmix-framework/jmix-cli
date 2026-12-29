@@ -4,8 +4,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import io.jmix.cli.util.CliHttp
-import io.jmix.cli.util.Http
 import io.jmix.cli.util.string
+import io.jmix.generator.util.Http
 import java.io.IOException
 import java.net.URLEncoder
 import java.net.http.HttpClient

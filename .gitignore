@@ -2,6 +2,7 @@
 .kotlin/
 /build/
 /buildSrc/build/
+/jmix-project-generator/build/
 .idea/
 *.iml
 out/

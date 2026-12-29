@@ -27,13 +27,10 @@ dependencies {
     implementation(libs.jna)
     implementation(libs.mordant.runtime)
     implementation(libs.mordant.jna)
-    implementation(libs.groovy.templates)
     implementation(libs.gson)
-    implementation(libs.maven.artifact)
-    implementation(libs.semver4j)
-    // Not used by the CLI code: Studio's project templates call it while they render.
-    runtimeOnly(libs.commons.lang3)
+    implementation(project(":jmix-project-generator"))
 
+    testImplementation(testFixtures(project(":jmix-project-generator")))
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

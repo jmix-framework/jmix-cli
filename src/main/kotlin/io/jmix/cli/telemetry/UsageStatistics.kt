@@ -2,8 +2,8 @@ package io.jmix.cli.telemetry
 
 import com.google.gson.Gson
 import io.jmix.cli.util.CliHttp
-import io.jmix.cli.util.Http
 import io.jmix.cli.util.cliVersion
+import io.jmix.generator.util.Http
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse

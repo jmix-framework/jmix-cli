@@ -1,6 +1,6 @@
 package io.jmix.cli.account
 
-import io.jmix.cli.FakeServer
+import io.jmix.generator.FakeServer
 import java.util.Base64
 
 internal const val TOKEN_PATH = "/auth/realms/jmix-cuba/protocol/openid-connect/token"

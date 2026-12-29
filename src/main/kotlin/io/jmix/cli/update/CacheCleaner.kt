@@ -1,6 +1,6 @@
 package io.jmix.cli.update
 
-import io.jmix.cli.repo.TemplateRepository
+import io.jmix.generator.repo.TemplateRepository
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration

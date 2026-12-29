@@ -3,9 +3,9 @@ package io.jmix.cli.wizard
 import io.jmix.cli.command.addonEntry
 import io.jmix.cli.command.addonSelectionLegend
 import io.jmix.cli.command.addonSelectionQuestion
-import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonProjectProfile
-import io.jmix.cli.addon.CATALOG_JSON
+import io.jmix.generator.addon.AddonCatalog
+import io.jmix.generator.addon.AddonProjectProfile
+import io.jmix.generator.addon.CATALOG_JSON
 import com.github.ajalt.clikt.core.CliktError
 import com.github.ajalt.mordant.input.InputEvent
 import com.github.ajalt.mordant.input.KeyboardEvent

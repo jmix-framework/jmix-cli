@@ -2,13 +2,13 @@ package io.jmix.cli.trial
 
 import io.jmix.cli.env.JdkInstaller
 import io.jmix.cli.env.ProjectLauncher
-import io.jmix.cli.repo.TemplateRepository
-import io.jmix.cli.util.BYTES_PER_MIB
 import io.jmix.cli.util.CliHttp
-import io.jmix.cli.util.contentLength
-import io.jmix.cli.util.copyHttpBody
 import io.jmix.cli.util.isSecureOrLoopback
-import io.jmix.cli.util.isZip
+import io.jmix.generator.repo.TemplateRepository
+import io.jmix.generator.util.BYTES_PER_MIB
+import io.jmix.generator.util.contentLength
+import io.jmix.generator.util.copyHttpBody
+import io.jmix.generator.util.isZip
 import java.io.IOException
 import java.io.InputStream
 import java.io.UncheckedIOException

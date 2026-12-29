@@ -1,20 +1,20 @@
 package io.jmix.cli.command
 
-import io.jmix.cli.FakeServer
+import io.jmix.cli.account.Session
+import io.jmix.cli.account.SessionStore
+import io.jmix.cli.account.TOKEN_PATH
+import io.jmix.cli.account.issuesTokens
+import io.jmix.cli.env.ProjectLauncher
+import io.jmix.cli.telemetry.UsageStatistics
+import io.jmix.cli.trial.TRIAL_ROOT
+import io.jmix.cli.trial.writeTrialZip
+import io.jmix.generator.FakeServer
 
 import com.github.ajalt.clikt.testing.test
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.mordant.input.KeyboardEvent
 import com.github.ajalt.mordant.rendering.AnsiLevel
 import com.google.gson.JsonParser
-import io.jmix.cli.env.ProjectLauncher
-import io.jmix.cli.account.Session
-import io.jmix.cli.account.SessionStore
-import io.jmix.cli.account.TOKEN_PATH
-import io.jmix.cli.account.issuesTokens
-import io.jmix.cli.telemetry.UsageStatistics
-import io.jmix.cli.trial.TRIAL_ROOT
-import io.jmix.cli.trial.writeTrialZip
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path

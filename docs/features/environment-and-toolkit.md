@@ -233,12 +233,12 @@ jmix agent-toolkit [skills] [guidelines] [mcp]
 
 ## Verification
 
-Run `./gradlew test --tests 'io.jmix.cli.env.*'`. Network-backed JDK and toolkit
+Run `./gradlew :test --tests 'io.jmix.cli.env.*'`. Network-backed JDK and toolkit
 integration tests require `JMIX_CLI_IT=true`. For detection changes, also run a
 self-contained CLI image so its bundled runtime cannot mask missing JDKs.
 For toolkit changes, run
-`./gradlew test --tests 'io.jmix.cli.env.AgentToolkit*' --tests 'io.jmix.cli.command.ToolkitCommandTest'`
-and `JMIX_CLI_IT=true ./gradlew test --tests 'io.jmix.cli.env.AgentToolkitInstallerIntegrationTest'`.
+`./gradlew :test --tests 'io.jmix.cli.env.AgentToolkit*' --tests 'io.jmix.cli.command.ToolkitCommandTest'`
+and `JMIX_CLI_IT=true ./gradlew :test --tests 'io.jmix.cli.env.AgentToolkitInstallerIntegrationTest'`.
 The MCP integration tests read the user's Codex config (`$CODEX_HOME` or
 `~/.codex/config.toml`), as the installer does: a global server with the same
 name and another transport fails them.

@@ -10,9 +10,9 @@ import io.jmix.cli.command.ReturnToMainMenu
 import io.jmix.cli.command.ToolkitCommand
 import io.jmix.cli.command.TrialCommand
 import io.jmix.cli.command.UpdateCommand
-import io.jmix.cli.repo.TemplateRepository
 import io.jmix.cli.telemetry.UsageStatistics
 import io.jmix.cli.update.SelfUpdater
+import io.jmix.generator.repo.TemplateRepository
 
 fun main(args: Array<String>) {
     WindowsConsole.enableUtf8()

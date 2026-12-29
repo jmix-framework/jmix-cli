@@ -33,6 +33,6 @@ Source builds do not self-update. `jmix update` requests an immediate update.
   [UpdateCommand.kt](../../src/main/kotlin/io/jmix/cli/command/UpdateCommand.kt) — startup and explicit updates.
 - [update](../../src/main/kotlin/io/jmix/cli/update) — installation discovery, updates, and cleanup.
 
-Run `./gradlew test --tests 'io.jmix.cli.update.*'`. For image or installer changes,
+Run `./gradlew :test --tests 'io.jmix.cli.update.*'`. For image or installer changes,
 follow the local distribution checks. Use local test assets and scratch install
 directories; do not publish releases or create release tags during verification.

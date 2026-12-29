@@ -1,6 +1,6 @@
 package io.jmix.cli.env
 
-import io.jmix.cli.FakeServer
+import io.jmix.generator.FakeServer
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.ServerSocket

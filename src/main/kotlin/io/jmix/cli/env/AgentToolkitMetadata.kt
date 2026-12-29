@@ -7,10 +7,10 @@ import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import io.jmix.cli.util.CliHttp
-import io.jmix.cli.util.Http
 import io.jmix.cli.util.describeIoError
-import io.jmix.cli.util.hostOf
 import io.jmix.cli.util.string
+import io.jmix.generator.util.Http
+import io.jmix.generator.util.hostOf
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.time.Duration
