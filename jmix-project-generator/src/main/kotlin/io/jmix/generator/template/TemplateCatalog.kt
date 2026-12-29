@@ -19,7 +19,7 @@ class TemplateCatalog @Throws(IOException::class) constructor(jarPath: Path) : A
     private val fileSystem: FileSystem = FileSystems.newFileSystem(jarPath)
 
     /**
-     * Project templates for `jmix new`, sorted by order then name (Studio's
+     * Project templates, sorted by order then name (Studio's
      * TemplatesOrderComparator). Add-on templates are selectable too — the
      * addon flag changes generation bindings, not template availability.
      */

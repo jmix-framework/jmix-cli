@@ -16,7 +16,10 @@ fun projectTargetHasFiles(targetDir: Path): Boolean {
     return Files.list(targetDir).use { it.findAny().isPresent }
 }
 
-/** Refuses a path that leaves [targetDir], also through a link. For a caller that adds files to a finished project, too. */
+/**
+ * Refuses a path outside [targetDir], and every link or special file on the way to it. For a
+ * caller that adds files to a finished project, too.
+ */
 @Throws(IOException::class)
 fun checkedProjectOutput(targetDir: Path, path: Path): Path {
     val root = targetDir.toAbsolutePath().normalize()

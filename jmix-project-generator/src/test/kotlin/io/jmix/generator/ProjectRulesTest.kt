@@ -100,6 +100,8 @@ class ProjectRulesTest {
         assertEquals(listOf("org.shop", "shp", "lumo"), listOf(info.rootPackage, info.projectId, info.projectTheme))
         assertEquals(listOf(JmixLocale("zh_CN", "Chinese (China)", default = true), JmixLocale("de", "German")), info.locales)
         assertEquals(listOf("sample"), info.addons.map { it.id })
+        // An empty project ID is a choice: it wins over the default of the template.
+        assertEquals("", resolve(ProjectRequest("my-shop", template = "sample", projectId = "")).projectId)
     }
 
     @Test
@@ -129,11 +131,17 @@ class ProjectRulesTest {
             // Only a terminal has options. The add-on errors keep the words of the CLI.
             if (field != "addons") assertFalse(error.message!!.contains("--"), error.message)
         }
+        val noTheme = assertThrows(InvalidRequest::class.java) {
+            resolve(ProjectRequest("shop", template = "application-kotlin", theme = "aura"))
+        }
+        assertEquals("Template 'application-kotlin' with Jmix 3.0.1 has no theme setting.", noTheme.message)
     }
 
     @Test
     fun `many projects at once, each with a catalog of its own, go into ZIP files with an executable wrapper`() {
         val zipWithPermissions = mapOf("create" to "true", "enablePosixFileAttributes" to "true")
+        // For an entry without stored permissions the ZIP file system shows a default, and that one is executable.
+        val zipToRead = zipWithPermissions + ("defaultPermissions" to "rw-r--r--")
         val warnings = ConcurrentLinkedQueue<String>()
         val names = (1..80).map { "shop-$it" }
 
@@ -152,7 +160,7 @@ class ProjectRulesTest {
 
         assertEquals(emptyList<String>(), warnings.toList())
         val compiled = names.map { name ->
-            FileSystems.newFileSystem(tempDir.resolve("$name.zip"), zipWithPermissions).use { zip ->
+            FileSystems.newFileSystem(tempDir.resolve("$name.zip"), zipToRead).use { zip ->
                 assertEquals("rootProject.name = '$name'", Files.readString(zip.getPath(name, "settings.gradle")))
                 assertTrue(PosixFilePermission.OWNER_EXECUTE in Files.getPosixFilePermissions(zip.getPath(name, "gradlew")))
                 Files.readString(zip.getPath(name, "compiled.txt"))

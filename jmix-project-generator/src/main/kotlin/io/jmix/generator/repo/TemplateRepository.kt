@@ -90,7 +90,8 @@ class TemplateRepository @JvmOverloads constructor(
      * absent or corrupt. Snapshot versions are re-fetched on every run (falling
      * back to the cache offline) so they never go stale. A download reports
      * [onProgress] as (bytes so far, total or -1); a cache hit reports nothing.
-     * [version] becomes part of a file name, so one with other characters is refused.
+     * [version] becomes part of a file name, so one that does not fit [VERSION_SHAPE] is refused before any
+     * request. A server passes only versions of [versionCatalog]: every other one costs a request to the repository.
      */
     @JvmOverloads
     @Throws(IOException::class)
@@ -181,7 +182,11 @@ class TemplateRepository @JvmOverloads constructor(
         }
     }
 
-    /** A requested version missing from a fresh cache triggers the same single GET as an expired cache. */
+    /**
+     * A requested version missing from a fresh cache triggers the same single GET as an expired cache.
+     * Each GET can take 15 seconds, also if the old cache is the result. So a server calls this
+     * from a timer, without a version, and looks for the version of a request in the result.
+     */
     @JvmOverloads
     @Throws(IOException::class)
     fun versionCatalog(requestedVersion: String? = null): TemplateVersionCatalog {

@@ -23,12 +23,12 @@ object TemplateEngine {
 
     fun render(template: String, binding: Map<String, Any?>): String {
         val writer = StringWriter()
-        // Groovy writes an `out` variable into the binding — pass a mutable copy.
         val parsed = if (template.length < SIMPLE_ENGINE_MAX_LENGTH) {
             compiled.getOrPut(template) { SimpleTemplateEngine().createTemplate(template) }
         } else {
             StreamingTemplateEngine().createTemplate(template)
         }
+        // Groovy writes an `out` variable into the binding — pass a mutable copy.
         parsed.make(HashMap(binding)).writeTo(writer)
         return convertLineSeparators(writer.toString())
     }

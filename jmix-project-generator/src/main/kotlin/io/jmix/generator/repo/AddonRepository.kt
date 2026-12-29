@@ -23,6 +23,10 @@ class AddonRepository @JvmOverloads constructor(
             .joinToString("") { "%02x".format(it) } + ".json",
     )
 
+    /**
+     * From the cache for 24 hours, then from the source, or from the old cache if that fails. The
+     * source can take 20 seconds, so a server calls this from a timer.
+     */
     @Throws(IOException::class)
     fun catalog(): AddonCatalog {
         val cached = runCatching { AddonCatalog.parse(Files.readString(cacheFile)) }.getOrNull()

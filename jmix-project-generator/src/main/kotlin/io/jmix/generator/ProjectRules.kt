@@ -10,7 +10,10 @@ import java.io.IOException
 import java.nio.file.Path
 import java.util.Locale
 
-/** One choice. Null means that nobody chose a value, then [ProjectRules] gives the default. */
+/**
+ * One choice. Null means that nobody chose a value, then [ProjectRules] gives the default.
+ * Each of [locales] adds files to the project, and there is no limit: a server limits the size of a request.
+ */
 data class ProjectRequest @JvmOverloads constructor(
     val name: String,
     val template: String? = null,
@@ -24,6 +27,7 @@ data class ProjectRequest @JvmOverloads constructor(
 /**
  * A value that cannot be used. [field] is name, template, package, project-id, theme, locales, or addons.
  * Only this message is meant for the person who sent the request: other errors can contain paths.
+ * The one for addons can name an option of `jmix new`, so a server shows a text of its own there.
  */
 class InvalidRequest(val field: String, message: String) : IOException(message)
 

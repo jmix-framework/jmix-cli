@@ -24,6 +24,7 @@ class ProjectGenerator(
     /**
      * A project with add-ons that its template does not bring needs [addonMetadata]. Without it: [IOException].
      * A target in a ZIP file system needs `enablePosixFileAttributes=true`, otherwise gradlew is not executable.
+     * A broken template ends in an error of Groovy, which need not be an [IOException].
      */
     @JvmOverloads
     @Throws(IOException::class)
