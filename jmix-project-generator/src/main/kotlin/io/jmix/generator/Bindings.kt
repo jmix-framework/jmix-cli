@@ -145,6 +145,7 @@ object Bindings {
  * Studio's StudioUtils.rejoinBySplitter: split by [splitter], capitalize the
  * first character of every part, join with [joiner].
  */
+@JvmOverloads
 fun String.rejoinBySplitter(splitter: String, joiner: String = ""): String =
     split(splitter).joinToString(joiner) { part ->
         if (part.isEmpty()) part else part.replaceFirst(part.take(1), part.take(1).uppercase())

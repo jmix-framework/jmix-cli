@@ -10,7 +10,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
-data class AddonDependency(
+data class AddonDependency @JvmOverloads constructor(
     val group: String,
     val name: String,
     val configuration: String = "implementation",
@@ -35,7 +35,7 @@ enum class AddonGroup(val title: String) {
     SYSTEM("System"), OTHER("Other"), TRANSLATIONS("Translations"),
 }
 
-data class Addon(
+data class Addon @JvmOverloads constructor(
     val id: String,
     val name: String,
     val about: String,
@@ -82,6 +82,7 @@ data class AddonProjectProfile(val buildFile: String, val coordinates: Set<Strin
     val classicUi: Boolean get() = coordinates.any { it.startsWith("io.jmix.ui:") }
 
     companion object {
+        @Throws(IOException::class)
         fun from(templateRoot: Path): AddonProjectProfile? = Files.walk(templateRoot).use { files ->
             files.filter { Files.isRegularFile(it) && it.fileName.toString().endsWith(".gradle") }
                 .sorted()
@@ -109,6 +110,7 @@ class AddonCatalog(val addons: List<Addon>) {
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.addon.name }
             .thenBy { it.id })
 
+    @Throws(IOException::class)
     fun select(ids: List<String>, version: String, profile: AddonProjectProfile): List<ResolvedAddon> {
         val available = available(version, profile).associateBy { it.id }
         return ids.distinct().map { id ->
@@ -140,6 +142,7 @@ class AddonCatalog(val addons: List<Addon>) {
     }
 
     companion object {
+        @Throws(IOException::class)
         fun parse(json: String): AddonCatalog = try {
             val nodes = JsonParser.parseString(json).asJsonObject.getAsJsonArray("appComponents")
                 ?: throw IllegalArgumentException("Missing appComponents array")

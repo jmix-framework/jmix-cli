@@ -6,7 +6,7 @@ package io.jmix.generator.template
  * Gson's absent-field values: fields are nullable/zero/false when missing,
  * Kotlin defaults do NOT apply (Gson instantiates via Unsafe).
  */
-data class TemplateMetadata(
+data class TemplateMetadata @JvmOverloads constructor(
     val version: Int = 0,
     val name: String? = null,
     val order: Int = 0,
@@ -22,11 +22,12 @@ data class TemplateMetadata(
     /** Studio semantics: a param absent from template.json counts as mandatory. */
     fun isMandatoryParam(name: String): Boolean = param(name)?.mandatory ?: true
 
+    @JvmOverloads
     fun isVisibleParam(name: String, defaultIfNotPresent: Boolean = true): Boolean =
         param(name)?.let { !it.hidden } ?: defaultIfNotPresent
 }
 
-data class TemplateParam(
+data class TemplateParam @JvmOverloads constructor(
     val name: String? = null,
     val mandatory: Boolean = false,
     val hidden: Boolean = false,

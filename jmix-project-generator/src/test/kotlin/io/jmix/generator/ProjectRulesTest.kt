@@ -4,14 +4,20 @@ import io.jmix.generator.addon.AddonCatalog
 import io.jmix.generator.addon.CATALOG_JSON
 import io.jmix.generator.template.TemplateCatalog
 import java.io.IOException
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermission
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -22,20 +28,25 @@ class ProjectRulesTest {
     @TempDir
     lateinit var tempDir: Path
 
+    private lateinit var jar: Path
     private lateinit var catalog: TemplateCatalog
 
     @BeforeEach
     fun openTemplates() {
         val optionalId = """{"name":"projectId","mandatory":false}"""
-        catalog = TemplateCatalog(templatesJar(
+        jar = templatesJar(
             "application/template.json" to """{"version":1,"name":"Java","order":0,"params":[$optionalId,{"name":"projectTheme"}]}""",
             "application/build.gradle" to "dependencies { implementation 'io.jmix.core:jmix-core-starter' }",
+            "application/settings.gradle" to "rootProject.name = '\${project_name}'",
+            "application/gradlew" to "#!/bin/sh",
+            "application/compiled.txt" to "\${getClass().name}",
             "application-kotlin/template.json" to """{"version":1,"name":"Kotlin","order":1,"params":[$optionalId]}""",
             "application-kotlin/src/App.kt" to "",
             "addon/template.json" to """{"version":1,"name":"Add-on","order":2,"addon":true,"params":[{"name":"projectId","mandatory":true}]}""",
             "sample/template.json" to """{"version":1,"name":"Sample","order":3,"params":[
                 {"name":"projectId","defaultValue":"smp"},{"name":"rootPackage","defaultValue":"org.sample"}]}""",
-        ))
+        )
+        catalog = TemplateCatalog(jar)
     }
 
     @AfterEach
@@ -118,6 +129,51 @@ class ProjectRulesTest {
             // Only a terminal has options. The add-on errors keep the words of the CLI.
             if (field != "addons") assertFalse(error.message!!.contains("--"), error.message)
         }
+    }
+
+    @Test
+    fun `many projects at once, each with a catalog of its own, go into ZIP files with an executable wrapper`() {
+        val zipWithPermissions = mapOf("create" to "true", "enablePosixFileAttributes" to "true")
+        val warnings = ConcurrentLinkedQueue<String>()
+        val names = (1..80).map { "shop-$it" }
+
+        Executors.newFixedThreadPool(8).use { pool ->
+            pool.invokeAll(names.map { name ->
+                Callable {
+                    FileSystems.newFileSystem(tempDir.resolve("$name.zip"), zipWithPermissions).use { zip ->
+                        TemplateCatalog(jar).use { own ->
+                            val info = ProjectRules("3.0.1", own).resolve(ProjectRequest(name), zip.getPath(name)) { fail("no add-on was chosen") }
+                            ProjectGenerator(warnings::add, {}).generate(own.templateRoot("application"), info)
+                        }
+                    }
+                }
+            }).forEach { it.get() }
+        }
+
+        assertEquals(emptyList<String>(), warnings.toList())
+        val compiled = names.map { name ->
+            FileSystems.newFileSystem(tempDir.resolve("$name.zip"), zipWithPermissions).use { zip ->
+                assertEquals("rootProject.name = '$name'", Files.readString(zip.getPath(name, "settings.gradle")))
+                assertTrue(PosixFilePermission.OWNER_EXECUTE in Files.getPosixFilePermissions(zip.getPath(name, "gradlew")))
+                Files.readString(zip.getPath(name, "compiled.txt"))
+            }
+        }
+        assertEquals(1, compiled.distinct().size, "every thread uses the same compiled template")
+    }
+
+    @Test
+    fun `a request that is interrupted while it reads does not harm the next one`() {
+        TemplateCatalog(jar).use { interrupted ->
+            // Java closes the ZIP file behind a catalog when its reader is interrupted, for example by a time limit.
+            Thread.currentThread().interrupt()
+            try {
+                assertThrows(IOException::class.java) { interrupted.projectTemplates() }
+            } finally {
+                Thread.interrupted()
+            }
+        }
+
+        assertEquals("com.company.myshop", resolve(ProjectRequest("my-shop")).rootPackage)
     }
 
     @Test

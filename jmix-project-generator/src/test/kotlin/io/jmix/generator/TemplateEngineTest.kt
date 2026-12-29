@@ -53,6 +53,22 @@ class TemplateEngineTest {
     }
 
     @Test
+    fun `a template is compiled once`() {
+        val template = "\${getClass().name}"
+        assertEquals(TemplateEngine.render(template, emptyMap()), TemplateEngine.render(template, emptyMap()))
+    }
+
+    @Test
+    fun `a large template keeps no variable of an earlier rendering`() {
+        val padding = "x".repeat(70_000)
+        val template = padding + "<% if (first) shop = 'first' %>" +
+            "<% try { out << shop } catch (MissingPropertyException e) { out << 'unset' } %>"
+
+        assertEquals("first", TemplateEngine.render(template, mapOf("first" to true)).removePrefix(padding))
+        assertEquals("unset", TemplateEngine.render(template, mapOf("first" to false)).removePrefix(padding))
+    }
+
+    @Test
     fun `line separators normalized to LF`() {
         assertEquals("a\nb\nc", TemplateEngine.convertLineSeparators("a\r\nb\rc"))
     }

@@ -24,6 +24,7 @@ class AddonMetadata(val modules: List<AddonInstaller.Module>, val includes: (Str
 
 /** Describes the classpath of this project and nothing more: the project gets an include for every changelog in it. */
 fun interface AddonMetadataSource {
+    @Throws(IOException::class)
     fun resolve(info: ProjectCreationInfo, moduleDir: Path): AddonMetadata
 }
 
@@ -38,6 +39,7 @@ object AddonInstaller {
         val changelog: String?,
     )
 
+    @Throws(IOException::class)
     fun install(info: ProjectCreationInfo, buildFile: Path, source: AddonMetadataSource) {
         appendDependencies(info, buildFile)
         val metadata = source.resolve(info, buildFile.parent)
@@ -49,6 +51,7 @@ object AddonInstaller {
     }
 
     /** Reads the metadata out of the JAR files of the classpath; a changelog is read when it is asked for. */
+    @Throws(IOException::class)
     fun readMetadata(artifacts: List<Artifact>): AddonMetadata {
         val resourceCache = mutableMapOf<String, ByteArray?>()
         fun resource(path: String): ByteArray? = resourceCache.getOrPut(path) {

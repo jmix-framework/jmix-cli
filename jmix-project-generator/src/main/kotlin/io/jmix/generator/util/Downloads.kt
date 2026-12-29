@@ -34,6 +34,8 @@ fun isZip(file: Path): Boolean = try {
 }
 
 /** Copies an HTTP body with a byte limit and an idle timeout that resets while data arrives. */
+@JvmOverloads
+@Throws(IOException::class)
 fun copyHttpBody(
     input: InputStream,
     target: Path,
@@ -75,6 +77,8 @@ fun copyHttpBody(
  * read more than [maxBytes], whatever the server announced; what was written
  * so far stays in [target].
  */
+@JvmOverloads
+@Throws(IOException::class)
 fun copyWithProgress(
     input: InputStream,
     target: Path,

@@ -1,6 +1,7 @@
 package io.jmix.generator.template
 
 import com.google.gson.Gson
+import java.io.IOException
 import java.nio.file.FileSystem
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -9,8 +10,10 @@ import java.nio.file.Path
 /**
  * Reads project templates from the jmix-studio-templates jar. Project templates
  * live under the top-level `project/` directory; each has a template.json.
+ * Open one for each request: Java closes the jar behind it when a thread is
+ * interrupted while it reads, and a shared catalog then fails for everybody.
  */
-class TemplateCatalog(jarPath: Path) : AutoCloseable {
+class TemplateCatalog @Throws(IOException::class) constructor(jarPath: Path) : AutoCloseable {
 
     private val gson = Gson()
     private val fileSystem: FileSystem = FileSystems.newFileSystem(jarPath)
@@ -20,6 +23,7 @@ class TemplateCatalog(jarPath: Path) : AutoCloseable {
      * TemplatesOrderComparator). Add-on templates are selectable too — the
      * addon flag changes generation bindings, not template availability.
      */
+    @Throws(IOException::class)
     fun projectTemplates(): List<Template> {
         val projectDir = fileSystem.getPath(PROJECT_TEMPLATES_DIR)
         if (!Files.isDirectory(projectDir)) return emptyList()
@@ -36,6 +40,7 @@ class TemplateCatalog(jarPath: Path) : AutoCloseable {
         fileSystem.getPath(PROJECT_TEMPLATES_DIR, templateId)
 
     /** Kotlin sources in a template mean that Kotlin's keywords cannot be used in the base package. */
+    @Throws(IOException::class)
     fun isKotlinTemplate(templateId: String): Boolean =
         Files.walk(templateRoot(templateId)).use { files -> files.anyMatch { it.toString().endsWith(".kt") } }
 
@@ -91,6 +96,7 @@ class TemplateCatalog(jarPath: Path) : AutoCloseable {
         )
     }
 
+    @Throws(IOException::class)
     override fun close() = fileSystem.close()
 
     companion object {

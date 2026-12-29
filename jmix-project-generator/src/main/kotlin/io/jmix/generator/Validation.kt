@@ -47,6 +47,7 @@ object Validation {
         else -> null
     }
 
+    @JvmOverloads
     fun validateRootPackage(value: String, isKotlin: Boolean = false): String? = when {
         value.isBlank() -> "Root package cannot be empty"
         value.length > MAX_PACKAGE_LENGTH -> "Root package cannot be longer than $MAX_PACKAGE_LENGTH symbols."

@@ -32,11 +32,12 @@ import org.xml.sax.SAXException
 import org.xml.sax.SAXParseException
 import org.xml.sax.helpers.DefaultHandler
 
-data class TemplateVersionCatalog(
+data class TemplateVersionCatalog @JvmOverloads constructor(
     val versions: List<String>,
     val fromFreshCache: Boolean = false,
     val stale: Boolean = false,
 ) {
+    @Throws(IOException::class)
     fun available(includeUnstable: Boolean): List<String> {
         val available = if (includeUnstable) versions else versions.filterNot(PlatformVersions::isUnstable)
         if (available.isEmpty()) {
@@ -51,7 +52,7 @@ data class TemplateVersionCatalog(
  * maven-metadata.xml and template jar download with a local cache under
  * `~/.jmix/templates/sha256-<hash>/` keyed by the repository URL.
  */
-class TemplateRepository(
+class TemplateRepository @JvmOverloads constructor(
     repositoryUrl: String = DEFAULT_REPOSITORY_URL,
     cacheDir: Path = defaultCacheDir(),
 ) {
@@ -79,6 +80,8 @@ class TemplateRepository(
      * Fetched from maven-metadata.xml, cached for [VERSION_CACHE_TTL]; falls
      * back to the cache when offline.
      */
+    @JvmOverloads
+    @Throws(IOException::class)
     fun fetchVersions(includeUnstable: Boolean = false): List<String> =
         versionCatalog().available(includeUnstable)
 
@@ -87,8 +90,12 @@ class TemplateRepository(
      * absent or corrupt. Snapshot versions are re-fetched on every run (falling
      * back to the cache offline) so they never go stale. A download reports
      * [onProgress] as (bytes so far, total or -1); a cache hit reports nothing.
+     * [version] becomes part of a file name, so one with other characters is refused.
      */
+    @JvmOverloads
+    @Throws(IOException::class)
     fun templatesJar(version: String, onProgress: (Long, Long) -> Unit = { _, _ -> }): Path {
+        if (!VERSION_SHAPE.matches(version)) throw IOException("'$version' is not a template version.")
         val jar = repoCacheDir.resolve("$TEMPLATES_ARTIFACT_ID-$version.jar")
         val cached = isValidTemplatesJar(jar)
 
@@ -175,6 +182,8 @@ class TemplateRepository(
     }
 
     /** A requested version missing from a fresh cache triggers the same single GET as an expired cache. */
+    @JvmOverloads
+    @Throws(IOException::class)
     fun versionCatalog(requestedVersion: String? = null): TemplateVersionCatalog {
         val metadataCache = repoCacheDir.resolve("maven-metadata.xml")
         val cacheTime = try {

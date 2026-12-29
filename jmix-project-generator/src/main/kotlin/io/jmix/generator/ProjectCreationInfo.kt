@@ -9,21 +9,21 @@ import java.nio.file.Path
  * access `code`, `displayName` and `default` via Groovy property syntax
  * (e.g. `project_locales.collect { it.code }`).
  */
-data class JmixLocale(
+data class JmixLocale @JvmOverloads constructor(
     val code: String,
     val displayName: String,
     val default: Boolean = false,
 )
 
 /** Maven repository added to the generated project's build script. */
-data class Repository(
+data class Repository @JvmOverloads constructor(
     val url: String,
     val user: String = "",
     val password: String = "",
 )
 
 /** All inputs for project generation. Mirrors Studio's JmixProjectCreationInfo. */
-data class ProjectCreationInfo(
+data class ProjectCreationInfo @JvmOverloads constructor(
     val name: String,
     /** Directory chosen by the user; template files are generated relative to it. */
     val targetDir: Path,

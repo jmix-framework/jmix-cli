@@ -68,6 +68,17 @@ class TemplateRepositoryTest {
     }
 
     @Test
+    fun `a version that would leave the cache folder is refused without a request`() {
+        FakeServer().use { server ->
+            val repo = TemplateRepository(server.url, cacheDir)
+
+            assertThrows(IOException::class.java) { repo.templatesJar("3.0.1/../../other") }
+
+            assertEquals(emptyList<String>(), server.requests.map { it.path })
+        }
+    }
+
+    @Test
     fun `version cache expires after twelve hours`() {
         FakeServer().use { server ->
             val cacheFile = seedMetadata(server.url, listOf("3.0.3"))

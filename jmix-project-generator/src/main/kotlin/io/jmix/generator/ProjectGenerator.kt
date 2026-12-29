@@ -21,7 +21,12 @@ class ProjectGenerator(
     private val onStatus: (String) -> Unit,
 ) {
 
-    /** A project with add-ons that its template does not bring needs [addonMetadata]. Without it: [IOException]. */
+    /**
+     * A project with add-ons that its template does not bring needs [addonMetadata]. Without it: [IOException].
+     * A target in a ZIP file system needs `enablePosixFileAttributes=true`, otherwise gradlew is not executable.
+     */
+    @JvmOverloads
+    @Throws(IOException::class)
     fun generate(
         templateRoot: Path,
         info: ProjectCreationInfo,

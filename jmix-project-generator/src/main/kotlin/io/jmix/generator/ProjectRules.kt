@@ -11,7 +11,7 @@ import java.nio.file.Path
 import java.util.Locale
 
 /** One choice. Null means that nobody chose a value, then [ProjectRules] gives the default. */
-data class ProjectRequest(
+data class ProjectRequest @JvmOverloads constructor(
     val name: String,
     val template: String? = null,
     val rootPackage: String? = null,
@@ -31,10 +31,12 @@ class InvalidRequest(val field: String, message: String) : IOException(message)
 class ProjectRules(val jmixVersion: String, val templates: TemplateCatalog) {
 
     /** In Studio's order; the first one is the default. */
+    @get:Throws(IOException::class)
     val offered: List<Template> by lazy {
         templates.projectTemplates().ifEmpty { throw IOException("No project templates found in the templates artifact.") }
     }
 
+    @Throws(IOException::class)
     fun template(id: String?): Template =
         if (id == null) offered.first()
         else offered.find { it.id.equals(id, ignoreCase = true) }
@@ -57,6 +59,7 @@ class ProjectRules(val jmixVersion: String, val templates: TemplateCatalog) {
     }
 
     /** Empty if nobody chose a theme and the template has no theme setting. */
+    @Throws(IOException::class)
     fun theme(template: Template, id: String?): String {
         val themes = themes(template)
         return when {
@@ -69,6 +72,7 @@ class ProjectRules(val jmixVersion: String, val templates: TemplateCatalog) {
     }
 
     /** The first locale is the default one of the application. */
+    @Throws(IOException::class)
     fun locales(codes: List<String>): List<JmixLocale> =
         codes.map { Validation.normalizeLocale(it.trim()) }.filter(String::isNotEmpty).ifEmpty { listOf("en") }
             .mapIndexed { index, code ->
@@ -78,10 +82,12 @@ class ProjectRules(val jmixVersion: String, val templates: TemplateCatalog) {
             }
 
     /** Null: the template has no module that takes add-ons. */
+    @Throws(IOException::class)
     fun addonProfile(template: Template): AddonProjectProfile? =
         AddonProjectProfile.from(templates.templateRoot(template.id))
 
     /** Checks every value, whoever sent it. [addons] is called only if the request names add-ons. */
+    @Throws(IOException::class)
     fun resolve(request: ProjectRequest, targetDir: Path, addons: () -> AddonCatalog): ProjectCreationInfo {
         Validation.validateProjectName(request.name).rejects("name")
         val template = template(request.template)

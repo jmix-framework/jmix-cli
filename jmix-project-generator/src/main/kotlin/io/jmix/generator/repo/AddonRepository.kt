@@ -14,7 +14,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** Studio's public catalog, independent of the selected Maven repository. */
-class AddonRepository(
+class AddonRepository @JvmOverloads constructor(
     private val sourceUrl: String = DEFAULT_CATALOG_URL,
     cacheDir: Path = Path.of(System.getProperty("user.home"), ".jmix", "addons"),
 ) {
@@ -23,6 +23,7 @@ class AddonRepository(
             .joinToString("") { "%02x".format(it) } + ".json",
     )
 
+    @Throws(IOException::class)
     fun catalog(): AddonCatalog {
         val cached = runCatching { AddonCatalog.parse(Files.readString(cacheFile)) }.getOrNull()
         if (cached != null && Files.getLastModifiedTime(cacheFile).toInstant().isAfter(Instant.now().minus(Duration.ofHours(24)))) {
