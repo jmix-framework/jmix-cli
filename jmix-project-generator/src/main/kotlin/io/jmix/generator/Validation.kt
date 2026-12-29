@@ -5,9 +5,9 @@ import java.net.URISyntaxException
 import javax.lang.model.SourceVersion
 
 /**
- * Checks for the values of a project. The patterns come from Studio
- * (StudioRegex.java, MainSettingsStep.kt, ProjectCreator.java), but these are
- * stricter: Studio's `A-z` range means letters, yet it also takes `[ \ ] ^ _` and
+ * Checks for the values of a project. The patterns for name, package and project ID
+ * come from Studio (StudioRegex.java, MainSettingsStep.kt, ProjectCreator.java), but these
+ * are stricter: Studio's `A-z` range means letters, yet it also takes `[ \ ] ^ _` and
  * a backtick. Most of these symbols break the generated project: with the name `a\`,
  * for example, Gradle cannot compile settings.gradle.
  */

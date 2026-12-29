@@ -12,7 +12,7 @@ import java.util.Locale
 
 /**
  * One choice. Null means that nobody chose a value, then [ProjectRules] gives the default.
- * Each of [locales] adds files to the project, and there is no limit: a server limits the size of a request.
+ * Each of [locales] can add a file to the project, and there is no limit: a server limits their number.
  */
 data class ProjectRequest @JvmOverloads constructor(
     val name: String,
