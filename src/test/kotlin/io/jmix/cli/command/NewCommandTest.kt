@@ -670,12 +670,15 @@ class NewCommandTest {
                 assertTrue(Files.isRegularFile(info.projectDir.resolve("build.gradle")))
                 assertFalse(Files.exists(info.projectDir.resolve(".git")))
                 Files.writeString(info.projectDir.resolve("AGENTS.md"), "Project guidelines\n")
+                val skill = info.projectDir.resolve(".agents/skills/jmix/SKILL.md")
+                Files.createDirectories(skill.parent)
+                Files.writeString(skill, "Jmix skill\n")
             }
 
             assertEquals(0, result.statusCode, result.stderr)
             val phases = listOf("Rendering the project files", "Installing the Jmix Agent Toolkit", "Initializing the Git repository")
             assertEquals(phases, Regex(phases.joinToString("|")).findAll(result.stdout).map { it.value }.toList(), result.stdout)
-            assertEquals("AGENTS.md\nbuild.gradle\n", git(target, "diff", "--cached", "--name-only"))
+            assertEquals(".agents/skills/jmix/SKILL.md\nAGENTS.md\nbuild.gradle\n", git(target, "diff", "--cached", "--name-only"))
         }
     }
 

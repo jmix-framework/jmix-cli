@@ -37,7 +37,7 @@ class GradleAddonMetadataTest {
     /** Writes both Gradle wrappers of a project; [commands] are the lines for the shell and for the Windows console. */
     private fun writeWrappers(project: Path, commands: Pair<String, String>) {
         Files.createDirectories(project)
-        Files.writeString(project.resolve("gradlew"), "#!/bin/sh\n${commands.first}\n").toFile().setExecutable(true)
+        Files.writeString(project.resolve("gradlew"), "#!/bin/sh\n${commands.first}\n")
         Files.writeString(project.resolve("gradlew.bat"), "@echo off\r\n${commands.second}\r\n")
     }
 
@@ -60,6 +60,8 @@ class GradleAddonMetadataTest {
         }
         val project = tempDir.resolve("project")
         writeWrappers(project, "cat artifacts.json > \"\$JMIX_CLI_METADATA\"" to "type artifacts.json > \"%JMIX_CLI_METADATA%\"")
+        // No generator runs in this test, so nobody else makes the wrapper executable.
+        project.resolve("gradlew").toFile().setExecutable(true)
         val artifact = AddonInstaller.Artifact("demo", "sample", "3.0.1", jar.toString())
         Files.writeString(project.resolve("artifacts.json"), Gson().toJson(listOf(artifact)))
 
