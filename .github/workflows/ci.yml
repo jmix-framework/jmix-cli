@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/project-generator-module]
   pull_request:
   workflow_call:
     inputs:
