@@ -2,7 +2,7 @@ package io.jmix.cli.generator
 
 import io.jmix.cli.env.EnvironmentCheck
 import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonCatalogTest
+import io.jmix.cli.addon.CATALOG_JSON
 import io.jmix.cli.addon.AddonProjectProfile
 import io.jmix.cli.template.TemplateMetadata
 import java.io.IOException
@@ -16,8 +16,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
 
 class ProjectGeneratorTest {
 
@@ -78,58 +76,6 @@ class ProjectGeneratorTest {
             installToolkit(target)
         }
         return target
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = [false, true])
-    fun `commercial resolution uses the selected build file and JDK before Git staging`(useSuppliedProfile: Boolean) {
-        val details = listOf("Unknown property 'premiumRepoUser'", "Received status code 401: Unauthorized",
-            "Received status code 403: Forbidden", "Could not resolve host global.repo.jmix.io")
-        val template = buildFixtureTemplate()
-        writeTemplate(template, "build.gradle", "repositories {\n" +
-            "<% project_additionalRepositories.each { repository -> %>\${repository}\n<% } %>}\n" +
-            "dependencies { implementation 'io.jmix.core:jmix-core-starter' }\n")
-        val addonProfile = if (useSuppliedProfile) {
-            val profile = checkNotNull(AddonProjectProfile.from(template))
-            // This module would sort first if the generator scanned the template again.
-            writeTemplate(template, "00.gradle", "dependencies { implementation 'io.jmix.core:jmix-core-starter' }\n")
-            profile
-        } else null
-        writeTemplate(template, "gradlew",
-            "#!/bin/sh\nprintf '%s\\n' \"\$JAVA_HOME\" \"${details.joinToString("\n")}\"\nexit 1\n")
-        writeTemplate(template, "gradlew.bat", "@echo off\r\n" +
-            "echo \"%JAVA_HOME%\"\r\n" + details.joinToString("\r\n") { "echo $it" } + "\r\nexit /b 1\r\n")
-        val target = tempDir.resolve("failed-project")
-        val info = ProjectCreationInfo(name = "demo", targetDir = target, rootPackage = "com.example.demo",
-            jmixVersion = "3.0.1", templateMetadata = TemplateMetadata(), createGitRepository = true,
-            addons = AddonCatalog.parse(AddonCatalogTest.CATALOG_JSON)
-                .select(listOf("paid"), "3.0.1", AddonProjectProfile("build.gradle", emptySet())))
-        val phases = mutableListOf<String>()
-        val javaHome = tempDir.resolve("selected JDK")
-
-        val error = assertThrows(IOException::class.java) {
-            ProjectGenerator(onStatus = phases::add).generate(
-                template, info, addonJavaHome = javaHome, addonProfile = addonProfile,
-            )
-        }
-
-        val message = error.message!!
-        assertTrue(message.contains(javaHome.toString()), message)
-        details.forEach { assertTrue(message.contains(it), message) }
-        assertTrue(message.contains("premiumRepoUser and premiumRepoPass"), message)
-        assertTrue(message.contains("ORG_GRADLE_PROJECT_premiumRepoUser"), message)
-        assertTrue(message.contains("https://docs.jmix.io/jmix/studio/subscription.html"), message)
-        assertTrue(message.contains("generation is incomplete"), message)
-        assertTrue(message.contains("--force"), message)
-        assertFalse(Files.exists(target.resolve(".git")))
-        assertFalse(phases.contains("Initializing the Git repository"))
-        val build = Files.readString(target.resolve("build.gradle"))
-        assertTrue(build.contains("// Commercial Jmix add-ons require a subscription, see " +
-            "https://docs.jmix.io/jmix/studio/subscription.html#enterprise-subscription"))
-        assertTrue(build.contains("url = 'https://global.repo.jmix.io/repository/premium'"))
-        assertTrue(build.contains("username = rootProject['premiumRepoUser']"))
-        assertTrue(build.contains("implementation 'demo:paid-starter'"))
-        assertFalse(build.contains("demo:paid-starter:"))
     }
 
     @Test
@@ -230,6 +176,22 @@ class ProjectGeneratorTest {
         assertTrue(error.message.orEmpty().contains("not empty"))
         assertEquals("original\n", Files.readString(settings))
         assertFalse(Files.exists(target.resolve("src")))
+    }
+
+    @Test
+    fun `add-ons without a source of their metadata fail before writing`() {
+        val target = tempDir.resolve("out")
+        val info = ProjectCreationInfo(
+            name = "jmix-project", targetDir = target, rootPackage = "com.company.jmixproject", jmixVersion = "3.0.1",
+            templateMetadata = TemplateMetadata(),
+            addons = AddonCatalog.parse(CATALOG_JSON)
+                .select(listOf("sample"), "3.0.1", AddonProjectProfile("build.gradle", emptySet())),
+        )
+
+        val failure = assertThrows(IOException::class.java) { ProjectGenerator({}, {}).generate(buildFixtureTemplate(), info) }
+
+        assertEquals("Installing add-ons requires a source of their metadata.", failure.message)
+        assertFalse(Files.exists(target))
     }
 
     @Test

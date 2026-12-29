@@ -17,17 +17,16 @@ import com.github.ajalt.mordant.rendering.TextStyles.bold
 import com.github.ajalt.mordant.terminal.Terminal
 import com.github.ajalt.mordant.widgets.SelectList
 import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonProjectProfile
 import io.jmix.cli.addon.ResolvedAddon
 import io.jmix.cli.addon.translationAddonIds
 import io.jmix.cli.account.PremiumRepository
 import io.jmix.cli.account.PremiumConflictAction
 import io.jmix.cli.env.AgentToolkitInstaller
 import io.jmix.cli.env.EnvironmentCheck
+import io.jmix.cli.env.GradleAddonMetadata
 import io.jmix.cli.generator.InvalidRequest
 import io.jmix.cli.generator.ProjectCreationInfo
 import io.jmix.cli.generator.ProjectGenerator
-import io.jmix.cli.generator.AddonInstaller
 import io.jmix.cli.generator.ProjectRequest
 import io.jmix.cli.generator.ProjectRules
 import io.jmix.cli.generator.Repository
@@ -215,7 +214,6 @@ class NewCommand internal constructor(
         val theme: String? = null,
         val localeCodes: String? = null,
         val addons: List<ResolvedAddon>? = null,
-        val addonProfile: AddonProjectProfile? = null,
         val suggestedTranslationIds: Set<String> = emptySet(),
         val autoSelectedTranslationIds: Set<String> = emptySet(),
         val targetDir: Path? = null,
@@ -321,7 +319,7 @@ class NewCommand internal constructor(
                     onStatus = progress::relabel,
                 ).generate(
                     templateRoot, info, overwriteExisting = overwriteExisting,
-                    addonJavaHome = addonJavaHome, addonProfile = answers.addonProfile,
+                    addonMetadata = addonJavaHome?.let { GradleAddonMetadata(it, progress::relabel) },
                 ) {
                     if (installToolkit) installAgentToolkit(info, progress)
                 }
@@ -345,7 +343,7 @@ class NewCommand internal constructor(
         val jmixVersion = checkNotNull(answers.jmixVersion)
         val addons = answers.addons.orEmpty()
         val javaHome = reportJdkCheck(terminal, status, jmixVersion)
-        val addonJavaHome = if (addons.any { !it.included }) AddonInstaller.requireJavaHome(jmixVersion, javaHome) else null
+        val addonJavaHome = if (addons.any { !it.included }) GradleAddonMetadata.requireJavaHome(jmixVersion, javaHome) else null
 
         val (premiumUser, premiumPass) = if (addons.any { !it.included && it.addon.commercial }) {
             configurePremiumRepository(terminal, prompts, interactive)
@@ -725,13 +723,13 @@ class NewCommand internal constructor(
             }
         }
         if (explicitIds?.isEmpty() == true || (explicitIds == null && (!interactive || prompts.isInputExhausted))) {
-            state = state.copy(addons = emptyList(), addonProfile = null)
+            state = state.copy(addons = emptyList())
             return Outcome.AUTO
         }
         val profile = rules().addonProfile(state.template!!)
         if (profile == null) {
             if (!explicitIds.isNullOrEmpty()) throw CliktError(ProjectRules.NO_ADDON_MODULE)
-            state = state.copy(addons = emptyList(), addonProfile = null)
+            state = state.copy(addons = emptyList())
             return Outcome.AUTO
         }
         while (addonCatalog == null) {
@@ -747,7 +745,7 @@ class NewCommand internal constructor(
                 )) {
                     is Answer.Back -> return Outcome.BACK
                     is Answer.Value -> if (answer.value != "Retry" || prompts.isInputExhausted) {
-                        state = state.copy(addons = emptyList(), addonProfile = null)
+                        state = state.copy(addons = emptyList())
                         return Outcome.PROMPTED
                     }
                 }
@@ -755,13 +753,13 @@ class NewCommand internal constructor(
         }
         val catalog = addonCatalog!!
         if (explicitIds != null) {
-            state = state.copy(addons = catalog.select(explicitIds, state.jmixVersion!!, profile), addonProfile = profile)
+            state = state.copy(addons = catalog.select(explicitIds, state.jmixVersion!!, profile))
             return Outcome.AUTO
         }
         val compatible = catalog.available(state.jmixVersion!!, profile)
         val available = compatible.filterNot { it.included }
         if (available.isEmpty()) {
-            state = state.copy(addons = emptyList(), addonProfile = null)
+            state = state.copy(addons = emptyList())
             summary("Add-ons", "No additional compatible add-ons")
             return Outcome.AUTO
         }
@@ -786,7 +784,7 @@ class NewCommand internal constructor(
             is Answer.Back -> Outcome.BACK
             is Answer.Value -> {
                 val chosen = available.filter { it.id in answer.value }
-                state = state.copy(addons = chosen, addonProfile = profile, suggestedTranslationIds = suggestedTranslations,
+                state = state.copy(addons = chosen, suggestedTranslationIds = suggestedTranslations,
                     autoSelectedTranslationIds = automatic intersect chosen.map { it.id }.toSet())
                 summary("Add-ons", chosen.joinToString(", ", transform = ::addonTitle).ifEmpty { "(none)" })
                 Outcome.PROMPTED

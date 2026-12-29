@@ -1,8 +1,8 @@
 package io.jmix.cli.generator
 
 import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonCatalogTest
 import io.jmix.cli.addon.AddonProjectProfile
+import io.jmix.cli.addon.CATALOG_JSON
 import io.jmix.cli.template.TemplateMetadata
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -100,7 +100,7 @@ class BindingsTest {
 
     @Test
     fun `commercial selection adds the matching premium repository with property references and documentation`() {
-        val addons = AddonCatalog.parse(AddonCatalogTest.CATALOG_JSON)
+        val addons = AddonCatalog.parse(CATALOG_JSON)
             .select(listOf("paid"), "3.0.1", AddonProjectProfile("build.gradle", emptySet()))
         val global = "https://global.repo.jmix.io/repository/premium"
         for ((publicUrl, premiumUrl) in listOf(
@@ -142,7 +142,7 @@ class BindingsTest {
 
     @Test
     fun `existing premium repository is reused without embedding credentials and free selections add none`() {
-        val catalog = AddonCatalog.parse(AddonCatalogTest.CATALOG_JSON)
+        val catalog = AddonCatalog.parse(CATALOG_JSON)
         val profile = AddonProjectProfile("build.gradle", emptySet())
         val premiumUrl = "https://nexus.jmix.io/repository/premium/"
         val creation = info(repositories = listOf(Repository(ProjectCreationInfo.DEFAULT_REPOSITORY_URL),

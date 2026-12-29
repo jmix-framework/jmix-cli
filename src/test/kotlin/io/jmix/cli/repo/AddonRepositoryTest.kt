@@ -1,8 +1,8 @@
 package io.jmix.cli.repo
 
 import com.sun.net.httpserver.HttpServer
-import io.jmix.cli.addon.AddonCatalogTest
 import io.jmix.cli.addon.AddonProjectProfile
+import io.jmix.cli.addon.CATALOG_JSON
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.nio.file.Files
@@ -33,7 +33,7 @@ class AddonRepositoryTest {
     @Test
     fun `malformed response preserves validated cache and offline fallback`() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        var body = AddonCatalogTest.CATALOG_JSON
+        var body = CATALOG_JSON
         server.createContext("/catalog") { exchange ->
             val bytes = body.toByteArray()
             exchange.sendResponseHeaders(200, bytes.size.toLong())
@@ -57,7 +57,7 @@ class AddonRepositoryTest {
     @Test
     fun `catalog cache is isolated by full source URL and corrupt cache is rejected`() {
         val first = AddonRepository("http://127.0.0.1:1/a-b", cacheDir)
-        Files.writeString(first.cacheFile, AddonCatalogTest.CATALOG_JSON)
+        Files.writeString(first.cacheFile, CATALOG_JSON)
         assertEquals(2, first.catalog().addons.size)
         val second = AddonRepository("http://127.0.0.1:1/ab", cacheDir)
         assertNotEquals(first.cacheFile, second.cacheFile)

@@ -4,8 +4,8 @@ import groovyjarjarasm.asm.ClassWriter
 import groovyjarjarasm.asm.Opcodes
 import groovyjarjarasm.asm.Type
 import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonCatalogTest
 import io.jmix.cli.addon.AddonProjectProfile
+import io.jmix.cli.addon.CATALOG_JSON
 import io.jmix.cli.template.TemplateMetadata
 import java.io.IOException
 import java.nio.file.Files
@@ -24,7 +24,7 @@ class AddonInstallerTest {
     private fun info(addon: Boolean = false) = ProjectCreationInfo(
         name = "sample", targetDir = tempDir, rootPackage = "com.example", jmixVersion = "3.0.1",
         templateMetadata = TemplateMetadata(addon = addon), createGitRepository = false,
-        addons = AddonCatalog.parse(AddonCatalogTest.CATALOG_JSON)
+        addons = AddonCatalog.parse(CATALOG_JSON)
             .select(listOf("sample"), "3.0.1", AddonProjectProfile("build.gradle", emptySet())),
     )
 
@@ -50,16 +50,6 @@ class AddonInstallerTest {
             }
         }
         return AddonInstaller.Artifact("demo", "sample", "3.0.1", jar.toString())
-    }
-
-    @Test
-    fun `a completed check with no compatible JDK keeps the add-on installation error`() {
-        val error = assertThrows(IOException::class.java) { AddonInstaller.requireJavaHome("3.0.1", null) }
-        assertEquals(
-            "Installing add-ons requires a development JDK compatible with Jmix 3.0.1. " +
-                "Install a supported JDK and set JAVA_HOME, or generate without --addons.",
-            error.message,
-        )
     }
 
     @Test
@@ -143,9 +133,9 @@ class AddonInstallerTest {
                 <includeAll path="com/example/liquibase/changelog"/>
             </databaseChangeLog>
         """.trimIndent())
-        val modules = AddonInstaller.readModules(listOf(artifact))
-        AddonInstaller.configureChangelogs(info(true), tempDir, modules, listOf(artifact))
-        AddonInstaller.configureChangelogs(info(true), tempDir, modules, listOf(artifact))
+        val metadata = AddonInstaller.readMetadata(listOf(artifact))
+        AddonInstaller.configureChangelogs(info(true), tempDir, metadata)
+        AddonInstaller.configureChangelogs(info(true), tempDir, metadata)
         val text = Files.readString(file)
         assertEquals(1, Regex("custom/sample/liquibase/changelog.xml").findAll(text).count())
         assertTrue(text.indexOf("custom/sample") < text.indexOf("includeAll"))
@@ -165,14 +155,14 @@ class AddonInstallerTest {
                 <include file="/$baseRoot"/>
             </databaseChangeLog>
         """.trimIndent()))
-        val modules = listOf(AddonInstaller.Module("Base", "io.jmix.data", emptyList(), "io.jmix.data:jmix-data", baseRoot)) +
-            AddonInstaller.readModules(listOf(artifact))
+        val base = AddonInstaller.Module("Base", "io.jmix.data", emptyList(), "io.jmix.data:jmix-data", baseRoot)
+        val metadata = AddonInstaller.readMetadata(listOf(artifact)).let { AddonMetadata(listOf(base) + it.modules, it.includes) }
         for (scope in listOf("main", "test")) {
             val file = tempDir.resolve("src/$scope/resources/com/example/liquibase/changelog.xml")
             Files.createDirectories(file.parent)
             Files.writeString(file, "<databaseChangeLog xmlns=\"http://www.liquibase.org/xml/ns/dbchangelog\">\n</databaseChangeLog>")
         }
-        AddonInstaller.configureChangelogs(info(true), tempDir, modules, listOf(artifact))
+        AddonInstaller.configureChangelogs(info(true), tempDir, metadata)
         val main = Files.readString(tempDir.resolve("src/main/resources/com/example/liquibase/changelog.xml"))
         val test = Files.readString(tempDir.resolve("src/test/resources/com/example/liquibase/changelog.xml"))
         assertTrue(main.contains("contextFilter=\"@jmix-addon\""))
@@ -191,14 +181,31 @@ class AddonInstallerTest {
         val file = tempDir.resolve("src/main/resources/com/example/liquibase/changelog.xml")
         Files.createDirectories(file.parent)
         Files.writeString(file, "<databaseChangeLog xmlns=\"http://www.liquibase.org/xml/ns/dbchangelog\">\n</databaseChangeLog>")
-        val modules = AddonInstaller.readModules(listOf(artifact))
-        AddonInstaller.configureChangelogs(info(), tempDir, modules, listOf(artifact))
+        AddonInstaller.configureChangelogs(info(), tempDir, AddonInstaller.readMetadata(listOf(artifact)))
         assertTrue(Files.readString(file).contains("custom/sample/liquibase/changelog.xml"))
         artifact("<broken>")
-        val failure = assertThrows(IOException::class.java) {
-            AddonInstaller.configureChangelogs(info(), tempDir, modules, listOf(artifact))
-        }
+        val broken = AddonInstaller.readMetadata(listOf(artifact))
+        val failure = assertThrows(IOException::class.java) { AddonInstaller.configureChangelogs(info(), tempDir, broken) }
         assertTrue(failure.message!!.contains("custom/sample/liquibase/changelog.xml"))
+    }
+
+    @Test
+    fun `a source without Gradle is asked after the dependencies are added and completes the project`() {
+        val build = Files.writeString(tempDir.resolve("build.gradle"), "dependencies {}\n")
+        val config = Files.createDirectories(tempDir.resolve("src/main/java")).resolve("Config.java")
+        Files.writeString(config, "@JmixModule(dependsOn = {Existing.class})\nclass Config {}")
+        val changelog = tempDir.resolve("src/main/resources/com/example/liquibase/changelog.xml")
+        Files.createDirectories(changelog.parent)
+        Files.writeString(changelog, "<databaseChangeLog xmlns=\"http://www.liquibase.org/xml/ns/dbchangelog\">\n</databaseChangeLog>")
+
+        AddonInstaller.install(info(true), build) { _, moduleDir ->
+            assertEquals(tempDir, moduleDir)
+            assertTrue(Files.readString(build).contains("demo:sample-starter"))
+            AddonInstaller.readMetadata(listOf(artifact()))
+        }
+
+        assertTrue(Files.readString(config).contains("demo.SampleConfiguration.class"))
+        assertTrue(Files.readString(changelog).contains("custom/sample/liquibase/changelog.xml"))
     }
 
     @Test

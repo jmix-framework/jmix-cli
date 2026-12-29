@@ -155,8 +155,9 @@ complete the CLI's add-on configuration.
 
 - [AddonCatalog.kt](../../src/main/kotlin/io/jmix/cli/addon/AddonCatalog.kt) — metadata, compatibility, ordering, translations.
 - [AddonRepository.kt](../../src/main/kotlin/io/jmix/cli/repo/AddonRepository.kt) — API and validated cache.
-- [AddonInstaller.kt](../../src/main/kotlin/io/jmix/cli/generator/AddonInstaller.kt) and
-  [addon-metadata.gradle](../../src/main/resources/io/jmix/cli/addon-metadata.gradle) — project integration.
+- [AddonInstaller.kt](../../src/main/kotlin/io/jmix/cli/generator/AddonInstaller.kt) — project integration.
+- [GradleAddonMetadata.kt](../../src/main/kotlin/io/jmix/cli/env/GradleAddonMetadata.kt) and
+  [addon-metadata.gradle](../../src/main/resources/io/jmix/cli/addon-metadata.gradle) — artifact resolution with the Gradle wrapper.
 - [NewCommand.kt](../../src/main/kotlin/io/jmix/cli/command/NewCommand.kt) and
   [Prompts.kt](../../src/main/kotlin/io/jmix/cli/wizard/Prompts.kt) — selection state and UI.
 - [PremiumRepository.kt](../../src/main/kotlin/io/jmix/cli/account/PremiumRepository.kt) — account license and user-level Gradle credentials.

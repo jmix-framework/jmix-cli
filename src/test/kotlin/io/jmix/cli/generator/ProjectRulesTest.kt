@@ -1,7 +1,7 @@
 package io.jmix.cli.generator
 
 import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonCatalogTest
+import io.jmix.cli.addon.CATALOG_JSON
 import io.jmix.cli.template.TemplateCatalog
 import java.io.IOException
 import java.nio.file.Files
@@ -53,7 +53,7 @@ class ProjectRulesTest {
     }
 
     private fun resolve(request: ProjectRequest, jmixVersion: String = "3.0.1") =
-        ProjectRules(jmixVersion, catalog).resolve(request, tempDir) { AddonCatalog.parse(AddonCatalogTest.CATALOG_JSON) }
+        ProjectRules(jmixVersion, catalog).resolve(request, tempDir) { AddonCatalog.parse(CATALOG_JSON) }
 
     @Test
     fun `a name is enough and the add-on catalog is not loaded`() {

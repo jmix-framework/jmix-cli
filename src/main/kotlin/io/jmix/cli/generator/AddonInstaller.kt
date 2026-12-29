@@ -1,14 +1,11 @@
 package io.jmix.cli.generator
 
-import com.google.gson.Gson
 import groovyjarjarasm.asm.AnnotationVisitor
 import groovyjarjarasm.asm.ClassReader
 import groovyjarjarasm.asm.ClassVisitor
 import groovyjarjarasm.asm.Opcodes
 import groovyjarjarasm.asm.Type
 import io.jmix.cli.addon.AddonProjectProfile
-import io.jmix.cli.env.EnvironmentCheck
-import io.jmix.cli.env.ProjectLauncher
 import io.jmix.cli.util.PlatformVersions
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
@@ -18,15 +15,22 @@ import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.TimeUnit
 import java.util.jar.JarFile
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** Configures selected add-ons before the generated project is staged in Git. */
+/** The Jmix modules on the classpath of one project, in the order of their dependencies, and what their changelogs include. */
+class AddonMetadata(val modules: List<AddonInstaller.Module>, val includes: (String) -> List<AddonInstaller.Include>)
+
+/** Describes the classpath of this project and nothing more: the project gets an include for every changelog in it. */
+fun interface AddonMetadataSource {
+    fun resolve(info: ProjectCreationInfo, moduleDir: Path): AddonMetadata
+}
+
+/** Adds selected add-ons to the build file, module configuration, and changelogs of the generated project. */
 object AddonInstaller {
-    internal data class Artifact(val group: String, val name: String, val version: String, val file: String)
-    internal data class Module(
+    data class Artifact(val group: String, val name: String, val version: String, val file: String)
+    data class Module(
         val className: String,
         val id: String,
         val dependsOn: List<String>,
@@ -34,33 +38,33 @@ object AddonInstaller {
         val changelog: String?,
     )
 
-    fun requireJavaHome(
-        version: String,
-        javaHome: Path? = EnvironmentCheck.checkJdk(version).compatible.firstOrNull()?.home,
-    ): Path = javaHome
-        ?: throw IOException("Installing add-ons requires a development JDK compatible with Jmix $version. " +
-            "Install a supported JDK and set JAVA_HOME, or generate without --addons.")
-
-    fun install(info: ProjectCreationInfo, buildFile: Path, javaHome: Path? = null) {
-        val compatibleJavaHome = javaHome ?: requireJavaHome(info.jmixVersion)
+    fun install(info: ProjectCreationInfo, buildFile: Path, source: AddonMetadataSource) {
         appendDependencies(info, buildFile)
-        val artifacts = try {
-            resolveArtifacts(checkedProjectOutput(info.targetDir, info.projectDir), buildFile.parent, compatibleJavaHome)
-        } catch (e: IOException) {
-            val credentialsHint = if (info.addons.any { it.addon.commercial }) {
-                "\nCommercial add-ons require premium repository access. Set premiumRepoUser and premiumRepoPass in " +
-                    "~/.gradle/gradle.properties, or use ORG_GRADLE_PROJECT_premiumRepoUser and " +
-                    "ORG_GRADLE_PROJECT_premiumRepoPass. See ${Bindings.PREMIUM_REPOSITORY_DOCS}"
-            } else ""
-            throw IOException("${e.message}$credentialsHint\nProject generation is incomplete; files remain at ${info.projectDir}. " +
-                "Fix the error and regenerate in an empty directory, or use --force to overwrite the generated files.", e)
-        }
-        val modules = readModules(artifacts)
+        val metadata = source.resolve(info, buildFile.parent)
         if (Bindings.isAddonTemplate(info)) {
-            configureModule(info, buildFile.parent, modules)
-            configureTestSecurity(buildFile, modules)
+            configureModule(info, buildFile.parent, metadata.modules)
+            configureTestSecurity(buildFile, metadata.modules)
         }
-        configureChangelogs(info, buildFile.parent, modules, artifacts)
+        configureChangelogs(info, buildFile.parent, metadata)
+    }
+
+    /** Reads the metadata out of the JAR files of the classpath; a changelog is read when it is asked for. */
+    fun readMetadata(artifacts: List<Artifact>): AddonMetadata {
+        val resourceCache = mutableMapOf<String, ByteArray?>()
+        fun resource(path: String): ByteArray? = resourceCache.getOrPut(path) {
+            artifacts.asSequence().filter { it.file.endsWith(".jar") }.mapNotNull { artifact ->
+                JarFile(artifact.file).use { jar -> jar.getJarEntry(path)?.let { entry -> jar.getInputStream(entry).use { it.readBytes() } } }
+            }.firstOrNull()
+        }
+        fun includes(path: String): List<Include> {
+            if (!path.endsWith(".xml")) return emptyList()
+            return resource(path)?.let { bytes ->
+                try { xmlIncludes(bytes) } catch (e: IOException) {
+                    throw IOException("Cannot read add-on changelog '$path': ${e.message}", e)
+                }
+            }.orEmpty()
+        }
+        return AddonMetadata(readModules(artifacts), ::includes)
     }
 
     internal fun appendDependencies(info: ProjectCreationInfo, buildFile: Path) {
@@ -90,36 +94,6 @@ object AddonInstaller {
         val newline = if ("\r\n" in text) "\r\n" else "\n"
         val insertion = newline + declarations.prependIndent("    ").replace("\n", newline) + newline
         Files.writeString(buildFile, text.replaceRange(offset, offset, insertion))
-    }
-
-    private fun resolveArtifacts(projectDir: Path, moduleDir: Path, javaHome: Path): List<Artifact> {
-        val tempDir = Files.createTempDirectory("jmix-addons-")
-        val script = tempDir.resolve("metadata.gradle")
-        val output = tempDir.resolve("artifacts.json")
-        val log = tempDir.resolve("gradle.log")
-        try {
-            AddonInstaller::class.java.getResourceAsStream("/io/jmix/cli/addon-metadata.gradle")!!.use { Files.copy(it, script) }
-            val relative = projectDir.relativize(moduleDir).joinToString(":")
-            val modulePath = if (relative.isEmpty()) ":" else ":$relative"
-            val task = modulePath.trimEnd(':') + ":jmixCliResolveAddons"
-            val command = ProjectLauncher.gradleCommand(task) + listOf("--console=plain", "--init-script", script.toString())
-            val builder = ProcessBuilder(command).directory(projectDir.toFile()).redirectErrorStream(true).redirectOutput(log.toFile())
-            builder.environment().putAll(mapOf("JAVA_HOME" to javaHome.toString(), "JMIX_CLI_MODULE" to modulePath,
-                "JMIX_CLI_METADATA" to output.toString()))
-            val process = builder.start()
-            if (!process.waitFor(10, TimeUnit.MINUTES)) {
-                process.destroyForcibly().waitFor(10, TimeUnit.SECONDS)
-                throw IOException("Timed out resolving add-on dependencies. Check the project repositories and retry generation.")
-            }
-            if (process.exitValue() != 0 || !Files.isRegularFile(output)) {
-                val detail = Files.readAllLines(log).takeLast(25).joinToString("\n").take(3000)
-                throw IOException("Cannot resolve selected add-ons with the generated Gradle wrapper. " +
-                    "Check repository access and JDK configuration.\n$detail")
-            }
-            return Gson().fromJson(Files.readString(output), Array<Artifact>::class.java).toList()
-        } finally {
-            Files.walk(tempDir).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
-        }
     }
 
     internal fun readModules(artifacts: List<Artifact>): List<Module> {
@@ -249,24 +223,10 @@ object AddonInstaller {
         Files.writeString(config, text.substring(0, end) + "\n" + bean.prependIndent("    ") + "\n" + text.substring(end))
     }
 
-    internal fun configureChangelogs(info: ProjectCreationInfo, moduleDir: Path, modules: List<Module>, artifacts: List<Artifact>) {
+    internal fun configureChangelogs(info: ProjectCreationInfo, moduleDir: Path, metadata: AddonMetadata) {
         if (PlatformVersions.compare(info.jmixVersion, "1.5.0") < 0) return
-        val roots = modules.mapNotNull { it.changelog }.distinct()
+        val roots = metadata.modules.mapNotNull { it.changelog }.distinct()
         if (roots.isEmpty()) return
-        val resourceCache = mutableMapOf<String, ByteArray?>()
-        fun resource(path: String): ByteArray? = resourceCache.getOrPut(path) {
-            artifacts.asSequence().filter { it.file.endsWith(".jar") }.mapNotNull { artifact ->
-                JarFile(artifact.file).use { jar -> jar.getJarEntry(path)?.let { entry -> jar.getInputStream(entry).use { it.readBytes() } } }
-            }.firstOrNull()
-        }
-        fun includes(path: String): List<Include> {
-            if (!path.endsWith(".xml")) return emptyList()
-            return resource(path)?.let { bytes ->
-                try { xmlIncludes(bytes) } catch (e: IOException) {
-                    throw IOException("Cannot read add-on changelog '$path': ${e.message}", e)
-                }
-            }.orEmpty()
-        }
         for (test in listOf(false, true)) {
             val file = checkedProjectOutput(moduleDir, moduleDir.resolve(
                 "src/${if (test) "test" else "main"}/resources/${info.rootPath}/liquibase/changelog.xml",
@@ -283,7 +243,7 @@ object AddonInstaller {
             val covered = mutableSetOf<String>()
             fun collect(path: String, result: MutableSet<String>) {
                 if (!result.add(path)) return
-                includes(path).filter { it.active() }.forEach { child ->
+                metadata.includes(path).filter { it.active() }.forEach { child ->
                     collect(child.pathFrom(path), result)
                 }
             }
@@ -293,7 +253,7 @@ object AddonInstaller {
             // A dependency root can include another module's root itself.
             val transitive = mutableSetOf<String>()
             for (root in roots) {
-                includes(root).filter { it.active() }.forEach { child ->
+                metadata.includes(root).filter { it.active() }.forEach { child ->
                     collect(child.pathFrom(root), transitive)
                 }
             }
@@ -311,7 +271,7 @@ object AddonInstaller {
         }
     }
 
-    private data class Include(val file: String, val relative: Boolean, val context: String)
+    data class Include(val file: String, val relative: Boolean, val context: String)
 
     private fun xmlIncludes(bytes: ByteArray): List<Include> {
         val factory = DocumentBuilderFactory.newInstance()

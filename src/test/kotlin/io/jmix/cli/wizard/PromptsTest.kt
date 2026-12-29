@@ -4,8 +4,8 @@ import io.jmix.cli.command.addonEntry
 import io.jmix.cli.command.addonSelectionLegend
 import io.jmix.cli.command.addonSelectionQuestion
 import io.jmix.cli.addon.AddonCatalog
-import io.jmix.cli.addon.AddonCatalogTest
 import io.jmix.cli.addon.AddonProjectProfile
+import io.jmix.cli.addon.CATALOG_JSON
 import com.github.ajalt.clikt.core.CliktError
 import com.github.ajalt.mordant.input.InputEvent
 import com.github.ajalt.mordant.input.KeyboardEvent
@@ -479,7 +479,7 @@ class PromptsTest {
 
     @Test
     fun `commercial entries show dollar badges after names and a secondary legend below the title in every terminal mode`() {
-        val addons = AddonCatalog.parse(AddonCatalogTest.CATALOG_JSON)
+        val addons = AddonCatalog.parse(CATALOG_JSON)
             .select(listOf("sample", "paid"), "3.0.1", AddonProjectProfile("build.gradle", emptySet()))
         val entries = addons.map { addonEntry(it) }
         for ((interactive, ansiCursor) in listOf(true to false, true to true, false to false)) {

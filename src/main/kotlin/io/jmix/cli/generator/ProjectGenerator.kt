@@ -23,14 +23,17 @@ class ProjectGenerator(
     private val onStatus: (String) -> Unit = {},
 ) {
 
+    /** A project with add-ons that its template does not bring needs [addonMetadata]. Without it: [IOException]. */
     fun generate(
         templateRoot: Path,
         info: ProjectCreationInfo,
         overwriteExisting: Boolean = true,
-        addonJavaHome: Path? = null,
-        addonProfile: AddonProjectProfile? = null,
+        addonMetadata: AddonMetadataSource? = null,
         installToolkit: () -> Unit = {},
     ) {
+        val addonSource = if (info.addons.any { !it.included }) {
+            addonMetadata ?: throw IOException("Installing add-ons requires a source of their metadata.")
+        } else null
         val targetDir = info.targetDir.toAbsolutePath().normalize()
         val targetHadFiles = projectTargetHasFiles(targetDir)
         if (targetHadFiles && !overwriteExisting) {
@@ -60,13 +63,12 @@ class ProjectGenerator(
 
         setGradlewExecutable(checkedProjectOutput(targetDir, projectDir.resolve(GRADLEW)))
 
-        if (info.addons.any { !it.included }) {
-            val profile = addonProfile ?: AddonProjectProfile.from(templateRoot)
+        if (addonSource != null) {
+            val profile = AddonProjectProfile.from(templateRoot)
                 ?: throw IOException("The template has no module for add-on installation.")
             val buildFile = resolveOutputFile(targetDir, TemplateEngine.render(profile.buildFile, binding))
             checkedProjectOutput(targetDir, projectDir.resolve("gradlew.bat"))
-            onStatus("Resolving add-on dependencies with the Gradle wrapper (this can take a few minutes)")
-            AddonInstaller.install(info, buildFile, addonJavaHome)
+            AddonInstaller.install(info, buildFile, addonSource)
         }
 
         checkedProjectOutput(targetDir, projectDir)
