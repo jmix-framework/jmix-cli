@@ -8,14 +8,15 @@ import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 
 /** Validates the chosen output directory and checks whether it already contains entries. */
-internal fun projectTargetHasFiles(targetDir: Path): Boolean {
+fun projectTargetHasFiles(targetDir: Path): Boolean {
     val attributes = readPathAttributes(targetDir) ?: return false
     if (attributes.isSymbolicLink) throw IOException("Project directory $targetDir is a symbolic link. Choose another folder.")
     if (!attributes.isDirectory) throw IOException("$targetDir already exists and is not a directory.")
     return Files.list(targetDir).use { it.findAny().isPresent }
 }
 
-internal fun checkedProjectOutput(targetDir: Path, path: Path): Path {
+/** Refuses a path that leaves [targetDir], also through a link. For a caller that adds files to a finished project, too. */
+fun checkedProjectOutput(targetDir: Path, path: Path): Path {
     val root = targetDir.toAbsolutePath().normalize()
     val output = path.toAbsolutePath().normalize()
     if (!output.startsWith(root)) throw IOException("Output path $output is outside the project destination $root.")

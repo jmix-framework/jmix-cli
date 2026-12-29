@@ -1,7 +1,7 @@
 package io.jmix.cli.account
 
 import io.jmix.cli.FakeServer
-import io.jmix.cli.util.Http
+import io.jmix.cli.util.CliHttp
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
@@ -64,7 +64,7 @@ class TokenClientTest {
         FakeServer().use { server ->
             server.on("GET", authPath) { FakeServer.Response(200) }
             val url = TokenClient(endpoints(server)).authorizationUrl(Pkce.create(), "a b&c=d+e", "http://localhost:1234")
-            val response = Http.client.send(Http.request(url).build(), HttpResponse.BodyHandlers.discarding())
+            val response = CliHttp.client.send(CliHttp.request(url).build(), HttpResponse.BodyHandlers.discarding())
             assertEquals(200, response.statusCode())
             val query = server.requests.single().query()
             assertEquals("a b&c=d+e", query["state"])

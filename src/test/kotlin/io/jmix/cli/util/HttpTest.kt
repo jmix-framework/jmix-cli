@@ -15,7 +15,7 @@ class HttpTest {
 
     @Test
     fun `requests identify the CLI`() {
-        val agent = Http.request("http://127.0.0.1:1/").build().headers().firstValue("User-Agent").orElseThrow()
+        val agent = CliHttp.request("http://127.0.0.1:1/").build().headers().firstValue("User-Agent").orElseThrow()
         assertTrue(agent.startsWith("jmix-cli/"), agent)
     }
 
@@ -35,9 +35,9 @@ class HttpTest {
         }
         server.start()
         try {
-            val request = Http.request("http://127.0.0.1:${server.address.port}", Duration.ofSeconds(1)).build()
+            val request = CliHttp.request("http://127.0.0.1:${server.address.port}", Duration.ofSeconds(1)).build()
             assertTimeoutPreemptively(Duration.ofSeconds(5)) {
-                assertThrows<HttpTimeoutException> { Http.sendText(Http.accountClient, request) }
+                assertThrows<HttpTimeoutException> { Http.sendText(CliHttp.accountClient, request) }
                 assertTrue(sent.count == 0L)
             }
         } finally {

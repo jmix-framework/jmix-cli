@@ -65,7 +65,7 @@ data class ResolvedAddon(val addon: Addon, val version: String, val dependencies
 }
 
 /** Match translation artifacts from the compatible catalog, preferring an exact locale over its language. */
-internal fun translationAddonIds(available: List<ResolvedAddon>, localeCodes: List<String>): Set<String> {
+fun translationAddonIds(available: List<ResolvedAddon>, localeCodes: List<String>): Set<String> {
     val translations = available.filter { it.addon.category == "Translation" && !it.addon.commercial }.flatMap { addon ->
         addon.dependencies.filter { it.group == "io.jmix.translations" && it.name.startsWith("jmix-translations-") }
             .map { it.name.removePrefix("jmix-translations-").lowercase() to addon.id }

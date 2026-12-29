@@ -4,7 +4,7 @@ import io.jmix.cli.env.JdkInstaller
 import io.jmix.cli.env.ProjectLauncher
 import io.jmix.cli.repo.TemplateRepository
 import io.jmix.cli.util.BYTES_PER_MIB
-import io.jmix.cli.util.Http
+import io.jmix.cli.util.CliHttp
 import io.jmix.cli.util.contentLength
 import io.jmix.cli.util.copyHttpBody
 import io.jmix.cli.util.isSecureOrLoopback
@@ -179,7 +179,7 @@ internal object TrialArchive {
             if (!uri.isSecureOrLoopback()) throw unusableLink()
             val timeout = remaining(deadline)
             val response = try {
-                Http.accountClient.send(Http.request(uri.toString(), timeout).GET().build(), HttpResponse.BodyHandlers.ofInputStream())
+                CliHttp.accountClient.send(CliHttp.request(uri.toString(), timeout).GET().build(), HttpResponse.BodyHandlers.ofInputStream())
             } catch (e: IllegalArgumentException) {
                 throw unusableLink()
             } catch (e: HttpTimeoutException) {

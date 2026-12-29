@@ -14,17 +14,17 @@ import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-internal const val BYTES_PER_MIB = 1L shl 20
+const val BYTES_PER_MIB = 1L shl 20
 
 /** Host of [url] for labels such as "from global.repo.jmix.io"; the location itself when it has none. */
-internal fun hostOf(url: String): String = runCatching { URI(url).host }.getOrNull() ?: url
+fun hostOf(url: String): String = runCatching { URI(url).host }.getOrNull() ?: url
 
 /** Content-Length of a response, or -1 when the server did not send one. */
-internal fun HttpResponse<*>.contentLength(): Long =
+fun HttpResponse<*>.contentLength(): Long =
     headers().firstValueAsLong("content-length").orElse(-1L)
 
 /** True when [file] starts with the zip magic number (also true for jars). Says nothing about the rest of the file. */
-internal fun isZip(file: Path): Boolean = try {
+fun isZip(file: Path): Boolean = try {
     Files.newInputStream(file).use { input ->
         val magic = input.readNBytes(4)
         magic.size == 4 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte()
@@ -34,7 +34,7 @@ internal fun isZip(file: Path): Boolean = try {
 }
 
 /** Copies an HTTP body with a byte limit and an idle timeout that resets while data arrives. */
-internal fun copyHttpBody(
+fun copyHttpBody(
     input: InputStream,
     target: Path,
     total: Long,
@@ -75,7 +75,7 @@ internal fun copyHttpBody(
  * read more than [maxBytes], whatever the server announced; what was written
  * so far stays in [target].
  */
-internal fun copyWithProgress(
+fun copyWithProgress(
     input: InputStream,
     target: Path,
     total: Long,

@@ -1,6 +1,7 @@
 package io.jmix.cli.telemetry
 
 import com.google.gson.Gson
+import io.jmix.cli.util.CliHttp
 import io.jmix.cli.util.Http
 import io.jmix.cli.util.cliVersion
 import java.net.http.HttpClient
@@ -51,7 +52,7 @@ internal class UsageStatistics(
                 platformVersion = jmixVersion?.takeIf(PLATFORM_VERSION::matches),
                 addons = addonIds,
             )
-            val request = Http.request(endpoint, timeout)
+            val request = CliHttp.request(endpoint, timeout)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
                 .build()

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import io.jmix.cli.util.CliHttp
 import io.jmix.cli.util.Http
 import io.jmix.cli.util.string
 import java.io.IOException
@@ -37,7 +38,7 @@ internal data class StartedTrial(val link: String?, val expiryDate: LocalDate?) 
 internal class StoreClient(
     private val storeApiUrl: String,
     private val tokens: AccessTokens,
-    private val http: HttpClient = Http.accountClient,
+    private val http: HttpClient = CliHttp.accountClient,
 ) {
 
     /** The commercial license key, as in Studio; never print or log the returned value. */
@@ -85,7 +86,7 @@ internal class StoreClient(
     }
 
     private fun exchange(method: String, path: String, accessToken: String): HttpResponse<String> {
-        val builder = Http.request(storeApiUrl + path).header("Authorization", "Bearer $accessToken")
+        val builder = CliHttp.request(storeApiUrl + path).header("Authorization", "Bearer $accessToken")
         // The generate call takes no body, so it sends no Content-Type either.
         val request = if (method == "POST") builder.POST(HttpRequest.BodyPublishers.noBody()) else builder.GET()
         return Http.sendText(http, request.build())

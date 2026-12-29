@@ -32,7 +32,7 @@ import org.xml.sax.SAXException
 import org.xml.sax.SAXParseException
 import org.xml.sax.helpers.DefaultHandler
 
-internal data class TemplateVersionCatalog(
+data class TemplateVersionCatalog(
     val versions: List<String>,
     val fromFreshCache: Boolean = false,
     val stale: Boolean = false,
@@ -66,7 +66,7 @@ class TemplateRepository(
     private val metadataUrl = "$artifactBaseUrl/maven-metadata.xml"
 
     // The prefix separates the new keys from legacy directories with ambiguous origins.
-    internal val repoCacheDir: Path = cacheDir.resolve(
+    val repoCacheDir: Path = cacheDir.resolve(
         "sha256-" + HexFormat.of().formatHex(
             MessageDigest.getInstance("SHA-256").digest(normalizedRepositoryUrl.toByteArray()),
         ),
@@ -175,7 +175,7 @@ class TemplateRepository(
     }
 
     /** A requested version missing from a fresh cache triggers the same single GET as an expired cache. */
-    internal fun versionCatalog(requestedVersion: String? = null): TemplateVersionCatalog {
+    fun versionCatalog(requestedVersion: String? = null): TemplateVersionCatalog {
         val metadataCache = repoCacheDir.resolve("maven-metadata.xml")
         val cacheTime = try {
             Files.getLastModifiedTime(metadataCache).toInstant()
@@ -261,7 +261,7 @@ class TemplateRepository(
         private const val MAX_METADATA_BYTES = 1024 * 1024
 
         private val TEMPLATE_VERSION_SHAPE = Regex("[0-9]+\\.[0-9]+(?:[.-][0-9A-Za-z._+-]+)?")
-        internal val VERSION_SHAPE = Regex("[0-9A-Za-z._+-]+")
+        val VERSION_SHAPE = Regex("[0-9A-Za-z._+-]+")
 
         fun defaultCacheDir(): Path =
             Path.of(System.getProperty("user.home"), ".jmix", "templates")

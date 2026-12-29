@@ -264,7 +264,7 @@ quoted for the current platform, including spaces and apostrophes.
 - Starting a trial needs `--start-trial` or an explicit interactive yes. The default is No.
   Every browser sign-in, also the one inside `jmix trial`, ends with the `Signed in ...` line,
   so the account is named before that question.
-- Send `User-Agent: jmix-cli/<version or dev>` through `Http.request`.
+- Send `User-Agent: jmix-cli/<version or dev>` through `CliHttp.request`.
 - Keep `jdk.httpserver` in `releaseRuntimeModules`. The release image is built with `jlink`,
   and without the module `jmix login` fails only in the installed CLI.
 
@@ -284,8 +284,9 @@ quoted for the current platform, including spaces and apostrophes.
 - [StoreClient.kt](../../src/main/kotlin/io/jmix/cli/account/StoreClient.kt) — subscriptions, availability, start, store dates.
 - [TrialFinder.kt](../../src/main/kotlin/io/jmix/cli/trial/TrialFinder.kt) — find or start the trial, summary lines.
 - [TrialArchive.kt](../../src/main/kotlin/io/jmix/cli/trial/TrialArchive.kt) — download, unpack, version, demo list.
-- [Http.kt](../../src/main/kotlin/io/jmix/cli/util/Http.kt) and
+- [CliHttp.kt](../../src/main/kotlin/io/jmix/cli/util/CliHttp.kt) and
   [Json.kt](../../src/main/kotlin/io/jmix/cli/util/Json.kt) — shared HTTP client and checked JSON reads.
+- [Http.kt](../../src/main/kotlin/io/jmix/cli/util/Http.kt) — requests with a limit for the complete response.
 
 ## Verification
 

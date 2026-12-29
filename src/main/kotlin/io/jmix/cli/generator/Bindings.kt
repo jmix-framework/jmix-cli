@@ -23,7 +23,7 @@ object Bindings {
     /** Marker URL for the local Maven repository (rendered as `mavenLocal()`). */
     const val MAVEN_LOCAL_URL = "mavenLocal"
 
-    internal const val PREMIUM_REPOSITORY_DOCS = "https://docs.jmix.io/jmix/studio/subscription.html#enterprise-subscription"
+    const val PREMIUM_REPOSITORY_DOCS = "https://docs.jmix.io/jmix/studio/subscription.html#enterprise-subscription"
     private val PREMIUM_REPOSITORIES = mapOf(
         ProjectCreationInfo.DEFAULT_REPOSITORY_URL to "https://global.repo.jmix.io/repository/premium",
         "https://nexus.jmix.io/repository/public" to "https://nexus.jmix.io/repository/premium",

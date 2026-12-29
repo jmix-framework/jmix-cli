@@ -6,6 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import io.jmix.cli.util.CliHttp
 import io.jmix.cli.util.Http
 import io.jmix.cli.util.describeIoError
 import io.jmix.cli.util.hostOf
@@ -47,7 +48,7 @@ object AgentToolkitMetadata {
         val failure = "Cannot load $path from Agent Toolkit $ref"
         val response = try {
             // Http.send bounds the whole exchange by the request timeout.
-            Http.sendBytes(Http.client, Http.request("$base/$ref/$path", timeout).GET().build(), MAX_FILE_BYTES)
+            Http.sendBytes(CliHttp.client, CliHttp.request("$base/$ref/$path", timeout).GET().build(), MAX_FILE_BYTES)
         } catch (e: IOException) {
             throw IOException("$failure: ${describeIoError(e, hostOf(base))}", e)
         }

@@ -3,6 +3,7 @@ package io.jmix.cli.account
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
+import io.jmix.cli.util.CliHttp
 import io.jmix.cli.util.Http
 import io.jmix.cli.util.string
 import java.io.IOException
@@ -23,7 +24,7 @@ internal class SessionExpiredException :
     IOException("Your Jmix account session has expired. Run 'jmix login' to sign in again.")
 
 /** Talks to the identity provider as a public client: PKCE proves the caller, and there is no client secret. */
-internal class TokenClient(private val endpoints: AccountEndpoints, private val http: HttpClient = Http.accountClient) {
+internal class TokenClient(private val endpoints: AccountEndpoints, private val http: HttpClient = CliHttp.accountClient) {
 
     /** The page where the user signs in; the provider then redirects to [redirectUri] with a code and [state]. */
     fun authorizationUrl(pkce: Pkce, state: String, redirectUri: String): String =
@@ -65,7 +66,7 @@ internal class TokenClient(private val endpoints: AccountEndpoints, private val 
     )
 
     private fun requestTokens(form: Map<String, String>, isRefresh: Boolean): Tokens {
-        val request = Http.request(endpoints.tokenUrl)
+        val request = CliHttp.request(endpoints.tokenUrl)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(formEncode(form)))
             .build()
