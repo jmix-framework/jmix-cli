@@ -26,7 +26,7 @@ tests mirror it under [src/test/kotlin/io/jmix/cli](src/test/kotlin/io/jmix/cli)
 
 The module [jmix-project-generator](jmix-project-generator/src/main/kotlin/io/jmix/generator)
 makes the files of a project: templates, versions, defaults and checks, rendering,
-and add-ons. Test helpers of both modules are its
+and add-ons. Test helpers that both modules use are its
 [test fixtures](jmix-project-generator/src/testFixtures/kotlin/io/jmix/generator).
 
 ## Working rules

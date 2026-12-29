@@ -286,7 +286,7 @@ quoted for the current platform, including spaces and apostrophes.
 - [TrialArchive.kt](../../src/main/kotlin/io/jmix/cli/trial/TrialArchive.kt) — download, unpack, version, demo list.
 - [CliHttp.kt](../../src/main/kotlin/io/jmix/cli/util/CliHttp.kt) and
   [Json.kt](../../src/main/kotlin/io/jmix/cli/util/Json.kt) — shared HTTP client and checked JSON reads.
-- [Http.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/util/Http.kt) — requests with a limit for the complete response.
+- [Http.kt](../../jmix-project-generator/src/main/kotlin/io/jmix/generator/util/Http.kt) — requests with a deadline for the complete response.
 
 ## Verification
 

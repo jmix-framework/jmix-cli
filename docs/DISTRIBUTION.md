@@ -10,9 +10,10 @@ runtime produced with `jlink` and `jpackage`. Users do not need Java to launch
 the CLI. JDK detection inside the wizard concerns the generated Jmix project,
 not the CLI runtime.
 
-The runtime holds only the modules listed in `releaseRuntimeModules` in
-`build.gradle.kts`. Code that needs another module works in tests and source runs and
-fails only in the installed CLI, so add the module to the list together with that code.
+The runtime holds only the JDK modules listed in `releaseRuntimeModules` in the root
+`build.gradle.kts`. Code that needs another JDK module works in tests and source runs
+and fails only in the installed CLI, so add the module to the list together with that
+code.
 `jdk.httpserver` is there for `jmix login`, which receives the browser's sign-in
 redirect on a loopback port (see [Account and trial](features/account-and-trial.md)).
 

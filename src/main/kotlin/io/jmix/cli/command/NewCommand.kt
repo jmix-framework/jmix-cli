@@ -16,8 +16,8 @@ import com.github.ajalt.mordant.rendering.TextColors.gray
 import com.github.ajalt.mordant.rendering.TextStyles.bold
 import com.github.ajalt.mordant.terminal.Terminal
 import com.github.ajalt.mordant.widgets.SelectList
-import io.jmix.cli.account.PremiumConflictAction
 import io.jmix.cli.account.PremiumRepository
+import io.jmix.cli.account.PremiumConflictAction
 import io.jmix.cli.env.AgentToolkitInstaller
 import io.jmix.cli.env.EnvironmentCheck
 import io.jmix.cli.env.GitSetup
