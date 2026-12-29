@@ -9,18 +9,16 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.PosixFilePermissions
-import java.util.concurrent.TimeUnit
 
 /**
  * Project generation ported from Studio's ProjectCreator: evaluate `.globals`,
  * walk the template tree rendering paths and contents, generate messages_*
- * per locale, normalize gradlew, install add-ons and the Agent Toolkit, then
- * optionally initialize and stage a Git repository.
+ * per locale, normalize gradlew, and install add-ons.
  */
 class ProjectGenerator(
-    private val onWarning: (String) -> Unit = { System.err.println("Warning: $it") },
+    private val onWarning: (String) -> Unit,
     /** Names each phase before it starts, for a progress indicator. */
-    private val onStatus: (String) -> Unit = {},
+    private val onStatus: (String) -> Unit,
 ) {
 
     /** A project with add-ons that its template does not bring needs [addonMetadata]. Without it: [IOException]. */
@@ -29,14 +27,12 @@ class ProjectGenerator(
         info: ProjectCreationInfo,
         overwriteExisting: Boolean = true,
         addonMetadata: AddonMetadataSource? = null,
-        installToolkit: () -> Unit = {},
     ) {
         val addonSource = if (info.addons.any { !it.included }) {
             addonMetadata ?: throw IOException("Installing add-ons requires a source of their metadata.")
         } else null
         val targetDir = info.targetDir.toAbsolutePath().normalize()
-        val targetHadFiles = projectTargetHasFiles(targetDir)
-        if (targetHadFiles && !overwriteExisting) {
+        if (projectTargetHasFiles(targetDir) && !overwriteExisting) {
             throw IOException("Directory $targetDir is not empty. Choose another directory or use --force to generate there.")
         }
         val projectDir = checkedProjectOutput(targetDir, info.projectDir)
@@ -71,16 +67,8 @@ class ProjectGenerator(
             AddonInstaller.install(info, buildFile, addonSource)
         }
 
+        // The caller writes into the project next, and a template or Gradle may have made a link.
         checkedProjectOutput(targetDir, projectDir)
-        installToolkit()
-
-        if (info.createGitRepository) {
-            if (targetHadFiles) {
-                onWarning("Skipping Git setup because $targetDir was not empty before generation.")
-            } else {
-                initGitRepository(checkedProjectOutput(targetDir, projectDir))
-            }
-        }
     }
 
     private fun evaluateGlobals(templateRoot: Path, binding: MutableMap<String, Any?>) {
@@ -181,42 +169,6 @@ class ProjectGenerator(
             onWarning("Failed to set +x permission for $gradlew: ${e.message}")
         } catch (e: UnsupportedOperationException) {
             // Non-POSIX file system (Windows) — nothing to do.
-        }
-    }
-
-    private fun initGitRepository(projectDir: Path) {
-        try {
-            if (generateSequence(projectDir.toRealPath()) { it.parent }
-                    .any { Files.exists(it.resolve(".git"), NOFOLLOW_LINKS) }
-            ) {
-                onWarning("Skipping Git setup because $projectDir is inside an existing Git repository.")
-                return
-            }
-            if (listOf("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")
-                    .any { !System.getenv(it).isNullOrEmpty() }
-            ) {
-                onWarning("Skipping Git setup because the environment overrides the repository location.")
-                return
-            }
-            onStatus("Initializing the Git repository")
-            for (command in listOf(listOf("git", "init"), listOf("git", "add", "--all"))) {
-                val process = ProcessBuilder(command)
-                    .directory(projectDir.toFile())
-                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                    .redirectError(ProcessBuilder.Redirect.DISCARD)
-                    .start()
-                if (!process.waitFor(30, TimeUnit.SECONDS)) {
-                    process.destroyForcibly()
-                    onWarning("Git command timed out in $projectDir: ${command.joinToString(" ")}")
-                    return
-                }
-                if (process.exitValue() != 0) {
-                    onWarning("Git command failed in $projectDir: ${command.joinToString(" ")}")
-                    return
-                }
-            }
-        } catch (e: Exception) {
-            onWarning("Failed to prepare git repository in $projectDir: ${e.message}")
         }
     }
 

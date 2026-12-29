@@ -1,6 +1,5 @@
 package io.jmix.cli.generator
 
-import io.jmix.cli.env.EnvironmentCheck
 import io.jmix.cli.addon.AddonCatalog
 import io.jmix.cli.addon.CATALOG_JSON
 import io.jmix.cli.addon.AddonProjectProfile
@@ -55,11 +54,8 @@ class ProjectGeneratorTest {
 
     private fun generate(
         locales: List<JmixLocale> = listOf(JmixLocale("en", "English", true)),
-        createGitRepository: Boolean = false,
         onStatus: (String) -> Unit = {},
-        onWarning: (String) -> Unit = {},
         overwriteExisting: Boolean = true,
-        installToolkit: (Path) -> Unit = {},
     ): Path {
         val target = tempDir.resolve("out")
         val info = ProjectCreationInfo(
@@ -70,11 +66,8 @@ class ProjectGeneratorTest {
             locales = locales,
             jmixVersion = "3.0.1",
             templateMetadata = TemplateMetadata(),
-            createGitRepository = createGitRepository,
         )
-        ProjectGenerator(onWarning, onStatus).generate(buildFixtureTemplate(), info, overwriteExisting) {
-            installToolkit(target)
-        }
+        ProjectGenerator({}, onStatus).generate(buildFixtureTemplate(), info, overwriteExisting)
         return target
     }
 
@@ -102,68 +95,6 @@ class ProjectGeneratorTest {
         if (isPosix(gradlew)) {
             assertTrue(PosixFilePermission.OWNER_EXECUTE in Files.getPosixFilePermissions(gradlew))
         }
-    }
-
-    @Test
-    fun `git repository stages generated files and toolkit files together`() {
-        Assumptions.assumeTrue(EnvironmentCheck.isGitAvailable())
-        val phases = mutableListOf<String>()
-        val target = generate(createGitRepository = true, onStatus = phases::add) { projectDir ->
-            assertTrue(Files.isRegularFile(projectDir.resolve("settings.gradle")))
-            assertFalse(Files.exists(projectDir.resolve(".git")))
-            phases.add("Installing the Agent Toolkit")
-            writeTemplate(projectDir, "AGENTS.md", "Project guidelines\n")
-            writeTemplate(projectDir, ".agents/skills/jmix/SKILL.md", "Jmix skill\n")
-        }
-        assertEquals(listOf("Rendering the project files", "Installing the Agent Toolkit", "Initializing the Git repository"), phases)
-
-        val process = ProcessBuilder("git", "diff", "--cached", "--name-only")
-            .directory(target.toFile())
-            .redirectErrorStream(true)
-            .start()
-        val staged = process.inputStream.bufferedReader().readLines().toSet()
-        assertEquals(0, process.waitFor())
-
-        val generated = Files.walk(target).use { files ->
-            files.filter { Files.isRegularFile(it) && !it.startsWith(target.resolve(".git")) }
-                .map { target.relativize(it).toString().replace('\\', '/') }
-                .toList()
-                .toSet()
-        }
-        assertEquals(generated, staged)
-    }
-
-    @Test
-    fun `generation into an existing repository preserves its index`() {
-        Assumptions.assumeTrue(EnvironmentCheck.isGitAvailable())
-        val target = Files.createDirectories(tempDir.resolve("out"))
-        git(target, "init", "--quiet")
-        val notes = target.resolve("notes.txt")
-        Files.writeString(notes, "staged\n")
-        git(target, "add", "notes.txt")
-        Files.writeString(notes, "edited\n")
-        val warnings = mutableListOf<String>()
-
-        generate(createGitRepository = true, onWarning = warnings::add)
-
-        assertEquals("staged\n", git(target, "show", ":notes.txt"))
-        assertEquals("edited\n", Files.readString(notes))
-        assertEquals("notes.txt\n", git(target, "diff", "--cached", "--name-only"))
-        assertTrue(warnings.any { it.contains("Skipping Git setup") })
-        assertTrue(Files.isRegularFile(target.resolve("settings.gradle")))
-    }
-
-    @Test
-    fun `generation inside a Git work tree skips nested Git setup`() {
-        Assumptions.assumeTrue(EnvironmentCheck.isGitAvailable())
-        git(tempDir, "init", "--quiet")
-        val warnings = mutableListOf<String>()
-
-        val target = generate(createGitRepository = true, onWarning = warnings::add)
-
-        assertFalse(Files.exists(target.resolve(".git")))
-        assertEquals("", git(tempDir, "diff", "--cached", "--name-only"))
-        assertTrue(warnings.any { it.contains("inside an existing Git repository") })
     }
 
     @Test
@@ -214,14 +145,6 @@ class ProjectGeneratorTest {
     }
 
     @Test
-    fun `toolkit files are generated when Git is disabled`() {
-        val target = generate { projectDir -> writeTemplate(projectDir, "AGENTS.md", "Project guidelines\n") }
-
-        assertTrue(Files.isRegularFile(target.resolve("AGENTS.md")))
-        assertFalse(Files.exists(target.resolve(".git")))
-    }
-
-    @Test
     fun `generation fails when files cannot be written`() {
         // The read-only trap needs POSIX permissions; on Windows a read-only
         // directory does not prevent file creation.
@@ -238,11 +161,10 @@ class ProjectGeneratorTest {
             rootPackage = "com.company.jmixproject",
             jmixVersion = "3.0.1",
             templateMetadata = TemplateMetadata(),
-            createGitRepository = false,
         )
         try {
             org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException::class.java) {
-                ProjectGenerator(onWarning = {}).generate(buildFixtureTemplate(), info)
+                ProjectGenerator({}, {}).generate(buildFixtureTemplate(), info)
             }
         } finally {
             Files.setPosixFilePermissions(
@@ -254,14 +176,4 @@ class ProjectGeneratorTest {
 
     private fun isPosix(path: Path): Boolean =
         "posix" in path.fileSystem.supportedFileAttributeViews()
-
-    private fun git(projectDir: Path, vararg args: String): String {
-        val process = ProcessBuilder(listOf("git") + args)
-            .directory(projectDir.toFile())
-            .redirectErrorStream(true)
-            .start()
-        val output = process.inputStream.bufferedReader().use { it.readText() }
-        assertEquals(0, process.waitFor(), output)
-        return output
-    }
 }

@@ -23,7 +23,7 @@ class AddonInstallerTest {
 
     private fun info(addon: Boolean = false) = ProjectCreationInfo(
         name = "sample", targetDir = tempDir, rootPackage = "com.example", jmixVersion = "3.0.1",
-        templateMetadata = TemplateMetadata(addon = addon), createGitRepository = false,
+        templateMetadata = TemplateMetadata(addon = addon),
         addons = AddonCatalog.parse(CATALOG_JSON)
             .select(listOf("sample"), "3.0.1", AddonProjectProfile("build.gradle", emptySet())),
     )

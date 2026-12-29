@@ -48,10 +48,9 @@ class GenerationIntegrationTest {
                 locales = listOf(JmixLocale("en", "English", default = true)),
                 jmixVersion = latest,
                 templateMetadata = template.metadata,
-                createGitRepository = false,
             )
 
-            ProjectGenerator().generate(catalog.templateRoot(template.id), info)
+            ProjectGenerator(onWarning = { fail(it) }, onStatus = {}).generate(catalog.templateRoot(template.id), info)
 
             for (expected in listOf(
                 "settings.gradle", "build.gradle", "gradlew", ".gitignore",
@@ -84,10 +83,9 @@ class GenerationIntegrationTest {
                     projectId = "demo",
                     jmixVersion = latest,
                     templateMetadata = template.metadata,
-                    createGitRepository = false,
                 )
                 TemplateCatalog(jar).use { catalog ->
-                    ProjectGenerator(onWarning = { fail(it) }).generate(catalog.templateRoot(template.id), info)
+                    ProjectGenerator(onWarning = { fail(it) }, onStatus = {}).generate(catalog.templateRoot(template.id), info)
                 }
             }
         }

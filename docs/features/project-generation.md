@@ -117,6 +117,7 @@ the command result and output intact.
   [TemplateRepository.kt](../../src/main/kotlin/io/jmix/cli/repo/TemplateRepository.kt) — discovery and cache.
 - [ProjectRules.kt](../../src/main/kotlin/io/jmix/cli/generator/ProjectRules.kt) — defaults and checks of the settings.
 - [generator](../../src/main/kotlin/io/jmix/cli/generator) — bindings and rendering.
+- [GitSetup.kt](../../src/main/kotlin/io/jmix/cli/env/GitSetup.kt) — Git repository of the new project.
 - [JmixVersions.kt](../../src/main/kotlin/io/jmix/cli/util/JmixVersions.kt) — shared version logic.
 
 ## Verification

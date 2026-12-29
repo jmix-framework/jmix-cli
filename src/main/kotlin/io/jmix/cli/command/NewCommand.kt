@@ -23,6 +23,7 @@ import io.jmix.cli.account.PremiumRepository
 import io.jmix.cli.account.PremiumConflictAction
 import io.jmix.cli.env.AgentToolkitInstaller
 import io.jmix.cli.env.EnvironmentCheck
+import io.jmix.cli.env.GitSetup
 import io.jmix.cli.env.GradleAddonMetadata
 import io.jmix.cli.generator.InvalidRequest
 import io.jmix.cli.generator.ProjectCreationInfo
@@ -30,6 +31,7 @@ import io.jmix.cli.generator.ProjectGenerator
 import io.jmix.cli.generator.ProjectRequest
 import io.jmix.cli.generator.ProjectRules
 import io.jmix.cli.generator.Repository
+import io.jmix.cli.generator.checkedProjectOutput
 import io.jmix.cli.generator.projectTargetHasFiles
 import io.jmix.cli.repo.TemplateRepository
 import io.jmix.cli.repo.AddonRepository
@@ -110,6 +112,7 @@ internal fun configurePremiumRepository(
 internal fun nonInteractiveCommand(
     info: ProjectCreationInfo,
     templateId: String,
+    createGit: Boolean,
     installToolkit: Boolean,
     currentDir: Path,
     os: String = System.getProperty("os.name"),
@@ -131,7 +134,7 @@ internal fun nonInteractiveCommand(
         if (repositoryUrl != null && repositoryUrl != ProjectCreationInfo.DEFAULT_REPOSITORY_URL) {
             add("--repository"); add(repositoryUrl)
         }
-        if (!info.createGitRepository) add("--no-git")
+        if (!createGit) add("--no-git")
         if (!installToolkit) add("--no-agents-toolkit")
     }
     return args.joinToString(" ") { shellQuote(it, os) }
@@ -174,6 +177,9 @@ internal fun reportJdkCheck(terminal: Terminal, status: StatusReporter, jmixVers
 class NewCommand internal constructor(
     private val templateCacheDir: Path,
     private val usageStatistics: UsageStatistics? = null,
+    private val installToolkitFiles: (ProjectCreationInfo, (String) -> Unit) -> Unit = { info, onStatus ->
+        AgentToolkitInstaller.install(info.projectDir, info.jmixVersion, onStatus = onStatus)
+    },
 ) : CliktCommand(name = "new") {
 
     constructor() : this(TemplateRepository.defaultCacheDir())
@@ -306,6 +312,7 @@ class NewCommand internal constructor(
 
         val (info, addonJavaHome) = prepareProjectCreation(answers)
         val templateId = checkNotNull(answers.template).id
+        val createGit = checkNotNull(answers.createGit)
         val installToolkit = checkNotNull(answers.installToolkit)
         val overwriteExisting = force || answers.overwriteConfirmed
 
@@ -314,14 +321,17 @@ class NewCommand internal constructor(
         val templateRoot = rules().templates.templateRoot(templateId)
         try {
             status.run("Generating the project") { progress ->
-                ProjectGenerator(
-                    onWarning = { progress.println(brightYellow("Warning: $it")) },
-                    onStatus = progress::relabel,
-                ).generate(
+                val warn = { text: String -> progress.println(brightYellow("Warning: $text")) }
+                val hadFiles = projectTargetHasFiles(info.targetDir)
+                ProjectGenerator(warn, progress::relabel).generate(
                     templateRoot, info, overwriteExisting = overwriteExisting,
                     addonMetadata = addonJavaHome?.let { GradleAddonMetadata(it, progress::relabel) },
-                ) {
-                    if (installToolkit) installAgentToolkit(info, progress)
+                )
+                if (installToolkit) installAgentToolkit(info, progress)
+                if (createGit && hadFiles) {
+                    warn("Skipping Git setup because ${info.targetDir} was not empty before generation.")
+                } else if (createGit) {
+                    GitSetup(warn, progress::relabel).initRepository(checkedProjectOutput(info.targetDir, info.projectDir))
                 }
             }
         } catch (e: RuntimeException) {
@@ -331,7 +341,7 @@ class NewCommand internal constructor(
         }
 
         val runTask = runTaskFor(info)
-        printSuccess(info, templateId, installToolkit, runTask)
+        printSuccess(info, templateId, createGit, installToolkit, runTask)
         usageStatistics?.record(UsageEvent.PROJECT_CREATED, info.jmixVersion, addonIds = info.addons.map { it.id })
         wizardStage = null
         if (interactive && terminal.terminalInfo.inputInteractive) {
@@ -351,7 +361,6 @@ class NewCommand internal constructor(
 
         val info = rules().resolve(answers.toRequest(), checkNotNull(answers.targetDir)) { checkNotNull(addonCatalog) }.copy(
             repositories = listOf(Repository(checkNotNull(answers.repositoryUrl))),
-            createGitRepository = checkNotNull(answers.createGit),
             premiumRepoUserProperty = premiumUser,
             premiumRepoPassProperty = premiumPass,
         )
@@ -886,7 +895,9 @@ class NewCommand internal constructor(
         return Outcome.PROMPTED
     }
 
-    private fun printSuccess(info: ProjectCreationInfo, templateId: String, installToolkit: Boolean, runTask: String?) {
+    private fun printSuccess(
+        info: ProjectCreationInfo, templateId: String, createGit: Boolean, installToolkit: Boolean, runTask: String?,
+    ) {
         val dir = info.projectDir
         val currentDir = Path.of("").toAbsolutePath().normalize()
         terminal.println()
@@ -897,7 +908,7 @@ class NewCommand internal constructor(
         }
         terminal.println()
         terminal.println(bold("CLI command:"))
-        terminal.println("  " + cyan(nonInteractiveCommand(info, templateId, installToolkit, currentDir)))
+        terminal.println("  " + cyan(nonInteractiveCommand(info, templateId, createGit, installToolkit, currentDir)))
         if (info.premiumRepoUserProperty != PremiumRepository.USER || info.premiumRepoPassProperty != PremiumRepository.PASS) {
             terminal.println(gray("To reuse separately saved premium credential names, you may need to generate interactively again."))
         }
@@ -924,7 +935,7 @@ class NewCommand internal constructor(
     private fun installAgentToolkit(info: ProjectCreationInfo, progress: StatusReporter.Handle) {
         try {
             progress.relabel("Installing the Jmix Agent Toolkit")
-            AgentToolkitInstaller.install(info.projectDir, info.jmixVersion, onStatus = progress::relabel)
+            installToolkitFiles(info, progress::relabel)
             progress.println(
                 brightGreen("✓ ") + "Agent Toolkit:" + cyan(" local skills, shared guidelines, and project MCP setup"),
             )

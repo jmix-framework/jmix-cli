@@ -34,7 +34,6 @@ data class ProjectCreationInfo(
     val repositories: List<Repository> = listOf(Repository(DEFAULT_REPOSITORY_URL)),
     val jmixVersion: String,
     val templateMetadata: TemplateMetadata,
-    val createGitRepository: Boolean = true,
     val addons: List<ResolvedAddon> = emptyList(),
     val premiumRepoUserProperty: String = "premiumRepoUser",
     val premiumRepoPassProperty: String = "premiumRepoPass",

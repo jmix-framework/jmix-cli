@@ -14,6 +14,8 @@ import io.jmix.cli.account.SessionStore
 import io.jmix.cli.account.issuesTokens
 import io.jmix.cli.addon.Addon
 import io.jmix.cli.addon.ResolvedAddon
+import io.jmix.cli.env.EnvironmentCheck
+import io.jmix.cli.env.git
 import io.jmix.cli.generator.JmixLocale
 import io.jmix.cli.generator.ProjectCreationInfo
 import io.jmix.cli.generator.Repository
@@ -25,6 +27,7 @@ import io.jmix.cli.template.TemplateParams
 import io.jmix.cli.wizard.Prompts
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -34,6 +37,8 @@ import java.util.zip.ZipOutputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -647,6 +652,115 @@ class NewCommandTest {
         }
     }
 
+    /** Generates into [target] with the default setup, Git and the Agent Toolkit, plus [options]. */
+    private fun generateWithSetup(
+        server: FakeServer, target: Path, vararg options: String, installToolkit: (ProjectCreationInfo, (String) -> Unit) -> Unit,
+    ) = NewCommand(tempDir, installToolkitFiles = installToolkit).test(
+        locationTestArgs(server) - setOf("--no-git", "--no-agents-toolkit") +
+            listOf("--non-interactive", "--path", target.toString()) + options,
+    )
+
+    @Test
+    fun `git repository stages generated files and toolkit files together`() {
+        assumeTrue(EnvironmentCheck.isGitAvailable())
+        FakeServer().use { server ->
+            server.publishApplicationTemplate()
+            val target = tempDir.resolve("out")
+            val result = generateWithSetup(server, target) { info, _ ->
+                assertTrue(Files.isRegularFile(info.projectDir.resolve("build.gradle")))
+                assertFalse(Files.exists(info.projectDir.resolve(".git")))
+                Files.writeString(info.projectDir.resolve("AGENTS.md"), "Project guidelines\n")
+            }
+
+            assertEquals(0, result.statusCode, result.stderr)
+            val phases = listOf("Rendering the project files", "Installing the Jmix Agent Toolkit", "Initializing the Git repository")
+            assertEquals(phases, Regex(phases.joinToString("|")).findAll(result.stdout).map { it.value }.toList(), result.stdout)
+            assertEquals("AGENTS.md\nbuild.gradle\n", git(target, "diff", "--cached", "--name-only"))
+        }
+    }
+
+    @Test
+    fun `toolkit files are generated when Git is disabled`() {
+        FakeServer().use { server ->
+            server.publishApplicationTemplate()
+            val target = tempDir.resolve("out")
+            val result = generateWithSetup(server, target, "--no-git") { info, _ ->
+                Files.writeString(info.projectDir.resolve("AGENTS.md"), "Project guidelines\n")
+            }
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertTrue(Files.isRegularFile(target.resolve("AGENTS.md")))
+            assertFalse(Files.exists(target.resolve(".git")))
+            assertTrue(result.stdout.lines().any { it.endsWith(" --no-git") }, result.stdout)
+        }
+    }
+
+    @Test
+    fun `a toolkit that cannot be installed is only a warning`() {
+        assumeTrue(EnvironmentCheck.isGitAvailable())
+        FakeServer().use { server ->
+            server.publishApplicationTemplate()
+            val target = tempDir.resolve("out")
+            val result = generateWithSetup(server, target) { _, _ -> throw IOException("no network") }
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertTrue(result.stdout.contains("Warning: Agent Toolkit installation failed: no network"), result.stdout)
+            assertEquals("build.gradle\n", git(target, "diff", "--cached", "--name-only"))
+        }
+    }
+
+    @Test
+    fun `a template with a folder of its own gets the toolkit and the repository there`() {
+        assumeTrue(EnvironmentCheck.isGitAvailable())
+        FakeServer().use { server ->
+            server.publishProjectTemplates(
+                "composite/template.json" to """{"version":1,"name":"Composite","subFolder":"${'$'}{project_name}-all"}""",
+                "composite/\${project_name}-all/build.gradle" to "// Generated application",
+            )
+            val target = tempDir.resolve("out")
+            val result = generateWithSetup(server, target) { info, _ -> Files.writeString(info.projectDir.resolve("AGENTS.md"), "") }
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertFalse(Files.exists(target.resolve(".git")))
+            assertEquals("AGENTS.md\nbuild.gradle\n", git(target.resolve("demo-all"), "diff", "--cached", "--name-only"))
+        }
+    }
+
+    @Test
+    fun `a failed generation leaves neither the toolkit nor a Git repository`() {
+        FakeServer().use { server ->
+            server.publishApplicationTemplate(buildScript = "// \${no_such_binding}")
+            val target = tempDir.resolve("out")
+            val result = generateWithSetup(server, target) { _, _ -> fail("The project is incomplete") }
+
+            assertEquals(1, result.statusCode, result.stdout)
+            assertTrue(result.stderr.startsWith("Project generation failed: "), result.stderr)
+            assertFalse(Files.exists(target.resolve(".git")))
+        }
+    }
+
+    @Test
+    fun `generation into an existing repository preserves its index`() {
+        assumeTrue(EnvironmentCheck.isGitAvailable())
+        FakeServer().use { server ->
+            server.publishApplicationTemplate()
+            val target = Files.createDirectory(tempDir.resolve("out"))
+            git(target, "init", "--quiet")
+            val notes = Files.writeString(target.resolve("notes.txt"), "staged\n")
+            git(target, "add", "notes.txt")
+            Files.writeString(notes, "edited\n")
+
+            val result = generateWithSetup(server, target, "--no-agents-toolkit", "--force") { _, _ -> fail("Not selected") }
+
+            assertEquals(0, result.statusCode, result.stderr)
+            assertEquals("staged\n", git(target, "show", ":notes.txt"))
+            assertEquals("edited\n", Files.readString(notes))
+            assertEquals("notes.txt\n", git(target, "diff", "--cached", "--name-only"))
+            assertTrue(result.stdout.contains("Skipping Git setup because $target was not empty before generation."), result.stdout)
+            assertTrue(Files.isRegularFile(target.resolve("build.gradle")))
+        }
+    }
+
     @Test
     fun `non-interactive overwrite requires force and keeps unrelated files`() {
         FakeServer().use { server ->
@@ -858,7 +972,6 @@ class NewCommandTest {
         locales: List<String> = listOf("en"),
         addons: List<ResolvedAddon> = emptyList(),
         repositoryUrl: String = ProjectCreationInfo.DEFAULT_REPOSITORY_URL,
-        createGit: Boolean = true,
         metadata: TemplateMetadata = TemplateMetadata(),
     ) = ProjectCreationInfo(
         name = "demo",
@@ -870,7 +983,6 @@ class NewCommandTest {
         repositories = listOf(Repository(repositoryUrl)),
         jmixVersion = "3.0.1",
         templateMetadata = metadata,
-        createGitRepository = createGit,
         addons = addons,
     )
 
@@ -899,7 +1011,7 @@ class NewCommandTest {
         assertTrue(legend.contains(" - commercial add-on"))
 
         val command = nonInteractiveCommand(info(tempDir, addons = listOf(free, paid, addon("data-tools", included = true))),
-            "application", true, tempDir)
+            "application", true, true, tempDir)
         assertTrue(command.endsWith("--addons quartz,bpm"), command)
         assertFalse(command.contains("[$]"))
         assertFalse(command.contains("premiumRepo"))
@@ -912,7 +1024,7 @@ class NewCommandTest {
         assertEquals(
             "jmix new demo --non-interactive --jmix-version 3.0.1 --template application " +
                 "--package com.company.demo --locales en",
-            nonInteractiveCommand(info(currentDir), "application", installToolkit = true, currentDir = currentDir),
+            nonInteractiveCommand(info(currentDir), "application", createGit = true, installToolkit = true, currentDir = currentDir),
         )
     }
 
@@ -927,7 +1039,6 @@ class NewCommandTest {
             locales = listOf("en", "ru"),
             addons = listOf(addon("quartz"), addon("data-tools", included = true), addon("russian-translation")),
             repositoryUrl = "https://nexus.jmix.io/repository/public",
-            createGit = false,
         )
 
         assertEquals(
@@ -935,7 +1046,7 @@ class NewCommandTest {
                 "--package com.company.demo --project-id dm --theme aura --locales en,ru " +
                 "--addons quartz,russian-translation --path '${tempDir.resolve("My Projects/demo")}' " +
                 "--repository https://nexus.jmix.io/repository/public --no-git --no-agents-toolkit",
-            nonInteractiveCommand(info, "application-kotlin", installToolkit = false, currentDir = currentDir),
+            nonInteractiveCommand(info, "application-kotlin", createGit = false, installToolkit = false, currentDir = currentDir),
         )
     }
 
@@ -944,7 +1055,7 @@ class NewCommandTest {
         val currentDir = tempDir.resolve("work")
         val metadata = TemplateMetadata(params = listOf(TemplateParam(TemplateParams.PROJECT_ID, defaultValue = "app")))
 
-        val command = nonInteractiveCommand(info(currentDir, metadata = metadata), "application", true, currentDir)
+        val command = nonInteractiveCommand(info(currentDir, metadata = metadata), "application", true, true, currentDir)
 
         assertEquals(true, command.contains(" --project-id= "), command)
     }
@@ -965,7 +1076,7 @@ class NewCommandTest {
     fun `equivalent PowerShell command escapes apostrophes in the target path`() {
         val currentDir = tempDir.resolve("work")
         val targetDir = tempDir.resolve("O'Brien/My Projects/demo")
-        val command = nonInteractiveCommand(info(currentDir, targetDir), "application", true, currentDir, os = "Windows 11")
+        val command = nonInteractiveCommand(info(currentDir, targetDir), "application", true, true, currentDir, os = "Windows 11")
 
         assertEquals(true, command.contains("--path '${targetDir.toString().replace("'", "''")}'"), command)
     }
