@@ -178,6 +178,24 @@ class NewCommandTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
+    fun `another version after Back brings its own templates and themes`(raw: Boolean) {
+        seedTemplateCache(ProjectCreationInfo.DEFAULT_REPOSITORY_URL, listOf("2.8.3", "3.1.0").associateWith { version ->
+            templateJar(
+                "application/template.json" to """{"version":1,"name":"Application","params":[{"name":"projectTheme"}]}""",
+                "application/build.gradle" to "// $version \${project_theme}",
+            )
+        })
+        val target = tempDir.resolve("out")
+        val args = listOf("demo", "--package", "com.company.demo", "--project-id", "demo", "--locales", "en", "--addons", "",
+            "--path", target.toString(), "--no-git", "--no-agents-toolkit")
+        val result = testWizard(args, raw, listOf("Enter", "Enter", "Escape", "ArrowDown", "Enter"), "1\n1\n<\n2\n")
+
+        assertEquals(0, result.statusCode, result.stderr)
+        assertEquals("// 2.8.3 lumo", Files.readString(target.resolve("build.gradle")))
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
     fun `going back from package preserves the Kotlin template on Enter`(raw: Boolean) {
         FakeServer().use { server ->
             server.publishProjectTemplates(
@@ -318,6 +336,37 @@ class NewCommandTest {
             assertEquals(1, result.statusCode, result.stdout)
             assertEquals("$error\n", result.stderr)
             assertFalse(Files.exists(target))
+        }
+    }
+
+    @Test
+    fun `refused options keep their messages`() {
+        FakeServer().use { server ->
+            server.publishProjectTemplates(
+                "addon/template.json" to """{"version":1,"name":"Add-on","params":[{"name":"projectId","mandatory":true}]}""",
+                "application/template.json" to
+                    """{"version":1,"name":"Application","params":[{"name":"projectId"},{"name":"projectTheme"}]}""",
+            )
+            val target = tempDir.resolve("out")
+            fun error(vararg options: String): String {
+                val result = NewCommand(tempDir).test(listOf("demo", "--non-interactive", "--repository", server.url,
+                    "--jmix-version", "3.1.0", "--path", target.toString()) + options)
+                assertEquals(1, result.statusCode, result.stdout)
+                assertFalse(Files.exists(target))
+                return result.stderr
+            }
+
+            assertEquals("Unknown template 'crm'. Available: addon, application\n", error("--template", "crm"))
+            assertEquals("Project id must be specified. Pass it with --project-id.\n", error("--template", "addon"))
+            assertEquals(
+                "--theme is not applicable: template 'addon' with Jmix 3.1.0 has no theme setting.\n",
+                error("--template", "addon", "--project-id", "shp", "--theme", "aura"),
+            )
+            assertEquals("Unknown theme 'dark'. Available: aura, lumo\n", error("--template", "application", "--theme", "dark"))
+            assertEquals(
+                "This template has no application or add-on module to install add-ons into.\n",
+                error("--template", "application", "--addons", "quartz"),
+            )
         }
     }
 

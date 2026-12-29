@@ -24,10 +24,12 @@ import io.jmix.cli.account.PremiumRepository
 import io.jmix.cli.account.PremiumConflictAction
 import io.jmix.cli.env.AgentToolkitInstaller
 import io.jmix.cli.env.EnvironmentCheck
-import io.jmix.cli.generator.JmixLocale
+import io.jmix.cli.generator.InvalidRequest
 import io.jmix.cli.generator.ProjectCreationInfo
 import io.jmix.cli.generator.ProjectGenerator
 import io.jmix.cli.generator.AddonInstaller
+import io.jmix.cli.generator.ProjectRequest
+import io.jmix.cli.generator.ProjectRules
 import io.jmix.cli.generator.Repository
 import io.jmix.cli.generator.projectTargetHasFiles
 import io.jmix.cli.repo.TemplateRepository
@@ -51,7 +53,6 @@ import io.jmix.cli.wizard.WizardUiState
 import io.jmix.cli.wizard.requireValue
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Locale
 
 private val PAID_ADDON_BADGE = brightMagenta(bold("[$]"))
 
@@ -222,6 +223,16 @@ class NewCommand internal constructor(
         val createGit: Boolean? = null,
         val installToolkit: Boolean? = null,
     ) {
+        fun toRequest() = ProjectRequest(
+            name = checkNotNull(name),
+            template = checkNotNull(template).id,
+            rootPackage = checkNotNull(rootPackage),
+            projectId = checkNotNull(projectId),
+            theme = checkNotNull(theme).ifEmpty { null },
+            locales = checkNotNull(localeCodes).split(','),
+            addons = addons.orEmpty().map { it.id },
+        )
+
         fun toUiState(activeStepIndex: Int, stage: WizardStage? = null): WizardUiState {
             val choices = listOf(
                 name?.let { WizardChoice("Project name", it) },
@@ -255,12 +266,10 @@ class NewCommand internal constructor(
 
     private enum class Outcome { PROMPTED, AUTO, BACK }
 
-    private class OpenCatalog(val version: String, val catalog: TemplateCatalog)
-
     private lateinit var repo: TemplateRepository
     private val repositoryHost: String
         get() = hostOf(checkNotNull(state.repositoryUrl))
-    private var openCatalog: OpenCatalog? = null
+    private var openRules: ProjectRules? = null
     private var addonCatalog: AddonCatalog? = null
 
     override fun run() {
@@ -304,7 +313,7 @@ class NewCommand internal constructor(
 
         wizardStage = WizardStage.GENERATION.takeIf { interactive }
         prompts.printProgress()
-        val templateRoot = catalogFor(info.jmixVersion).templateRoot(templateId)
+        val templateRoot = rules().templates.templateRoot(templateId)
         try {
             status.run("Generating the project") { progress ->
                 ProjectGenerator(
@@ -342,18 +351,9 @@ class NewCommand internal constructor(
             configurePremiumRepository(terminal, prompts, interactive)
         } else PremiumRepository.USER to PremiumRepository.PASS
 
-        val info = ProjectCreationInfo(
-            name = checkNotNull(answers.name),
-            targetDir = checkNotNull(answers.targetDir),
-            rootPackage = checkNotNull(answers.rootPackage),
-            projectId = checkNotNull(answers.projectId),
-            projectTheme = checkNotNull(answers.theme),
-            locales = parseLocales(checkNotNull(answers.localeCodes)),
+        val info = rules().resolve(answers.toRequest(), checkNotNull(answers.targetDir)) { checkNotNull(addonCatalog) }.copy(
             repositories = listOf(Repository(checkNotNull(answers.repositoryUrl))),
-            jmixVersion = jmixVersion,
-            templateMetadata = checkNotNull(answers.template).metadata,
             createGitRepository = checkNotNull(answers.createGit),
-            addons = addons,
             premiumRepoUserProperty = premiumUser,
             premiumRepoPassProperty = premiumPass,
         )
@@ -405,19 +405,19 @@ class NewCommand internal constructor(
         terminal.println(brightGreen("✓ ") + label + ":" + cyan(" $value"))
     }
 
-    private fun catalogFor(version: String): TemplateCatalog {
-        openCatalog?.let { if (it.version == version) return it.catalog }
+    /** The rules for the chosen Jmix version, with its template catalog open. */
+    private fun rules(): ProjectRules {
+        val version = checkNotNull(state.jmixVersion)
+        openRules?.let { if (it.jmixVersion == version) return it }
         closeCatalog()
         return status.run("Loading templates $version from $repositoryHost") { progress ->
-            val catalog = TemplateCatalog(repo.templatesJar(version, progress::progress))
-            openCatalog = OpenCatalog(version, catalog)
-            catalog
+            ProjectRules(version, TemplateCatalog(repo.templatesJar(version, progress::progress))).also { openRules = it }
         }
     }
 
     private fun closeCatalog() {
-        openCatalog?.catalog?.close()
-        openCatalog = null
+        openRules?.templates?.close()
+        openRules = null
     }
 
     // --- Steps ---------------------------------------------------------------
@@ -554,19 +554,9 @@ class NewCommand internal constructor(
     )
 
     private fun stepTemplate(): Outcome {
-        val templates = catalogFor(state.jmixVersion!!).projectTemplates()
-        if (templates.isEmpty()) throw CliktError("No project templates found in the templates artifact.")
-
-        templateOpt?.let { requested ->
-            val template = templates.find { it.id.equals(requested, ignoreCase = true) }
-                ?: throw CliktError(
-                    "Unknown template '$requested'. Available: " + templates.joinToString(", ") { it.id },
-                )
-            state = state.copy(template = template)
-            return Outcome.AUTO
-        }
-        if (!interactive || templates.size == 1) {
-            state = state.copy(template = templates.first())
+        val templates = rules().offered
+        if (templateOpt != null || !interactive || templates.size == 1) {
+            state = state.copy(template = rules().template(templateOpt))
             return Outcome.AUTO
         }
         val previousTemplateId = state.template?.id
@@ -586,9 +576,8 @@ class NewCommand internal constructor(
 
     private fun stepPackage(): Outcome {
         val metadata = state.template!!.metadata
-        val prefix = metadata.param(TemplateParams.ROOT_PACKAGE)?.defaultValue ?: "com.company"
-        val derived = "$prefix.${Validation.transformProjectNamespace(state.name!!)}"
-        val isKotlin = catalogFor(state.jmixVersion!!).isKotlinTemplate(state.template!!.id)
+        val derived = rules().defaultPackage(state.template!!, state.name!!)
+        val isKotlin = rules().templates.isKotlinTemplate(state.template!!.id)
         val validate = { pkg: String -> Validation.validateRootPackage(pkg, isKotlin) }
 
         packageOpt?.let { pkg ->
@@ -619,7 +608,7 @@ class NewCommand internal constructor(
     private fun stepProjectId(): Outcome {
         val metadata = state.template!!.metadata
         val mandatory = metadata.isMandatoryParam(TemplateParams.PROJECT_ID)
-        val default = metadata.param(TemplateParams.PROJECT_ID)?.defaultValue ?: ""
+        val default = rules().defaultProjectId(state.template!!)
 
         projectIdOpt?.let { id ->
             Validation.validateProjectId(id, mandatory)?.let { throw CliktError(it) }
@@ -649,29 +638,15 @@ class NewCommand internal constructor(
     }
 
     private fun stepTheme(): Outcome {
-        val jmixVersion = state.jmixVersion!!
-        val metadata = state.template!!.metadata
-        // Studio: theme field hidden below Jmix 2.0 and unless the template declares the param.
-        val visible = metadata.isVisibleParam(TemplateParams.PROJECT_THEME, defaultIfNotPresent = false) &&
-            PlatformVersions.isJmix2Plus(jmixVersion)
-        val options = if (PlatformVersions.isJmix3Plus(jmixVersion)) listOf("aura", "lumo") else listOf("lumo")
-
-        themeOpt?.let { theme ->
-            if (!visible) {
-                throw CliktError(
-                    "--theme is not applicable: template '${state.template!!.id}' with Jmix $jmixVersion has no theme setting.",
-                )
-            }
-            if (theme !in options) throw CliktError("Unknown theme '$theme'. Available: ${options.joinToString(", ")}")
-            state = state.copy(theme = theme)
-            return Outcome.AUTO
+        val template = state.template!!
+        val options = rules().themes(template)
+        if (themeOpt != null && options.isEmpty()) {
+            throw CliktError(
+                "--theme is not applicable: template '${template.id}' with Jmix ${state.jmixVersion} has no theme setting.",
+            )
         }
-        if (!visible) {
-            state = state.copy(theme = "")
-            return Outcome.AUTO
-        }
-        if (!interactive || options.size == 1) {
-            state = state.copy(theme = options.first())
+        if (themeOpt != null || !interactive || options.size < 2) {
+            state = state.copy(theme = rules().theme(template, themeOpt))
             return Outcome.AUTO
         }
         return when (val answer = prompts.choose(
@@ -736,15 +711,12 @@ class NewCommand internal constructor(
         return Outcome.PROMPTED
     }
 
-    private fun validateLocales(codes: String): String? =
-        parseLocales(codes).firstNotNullOfOrNull { Validation.validateLocale(it.code) }
-
-    private fun parseLocales(codes: String): List<JmixLocale> =
-        codes.split(',').map { Validation.normalizeLocale(it.trim()) }.filter { it.isNotEmpty() }
-            .mapIndexed { index, code ->
-                JmixLocale(code = code, displayName = localeDisplayName(code), default = index == 0)
-            }
-            .ifEmpty { listOf(JmixLocale("en", "English", default = true)) }
+    private fun validateLocales(codes: String): String? = try {
+        rules().locales(codes.split(','))
+        null
+    } catch (e: InvalidRequest) {
+        e.message
+    }
 
     private fun stepAddons(): Outcome {
         val explicitIds = addonsOpt?.let { value ->
@@ -756,9 +728,9 @@ class NewCommand internal constructor(
             state = state.copy(addons = emptyList(), addonProfile = null)
             return Outcome.AUTO
         }
-        val profile = AddonProjectProfile.from(catalogFor(state.jmixVersion!!).templateRoot(state.template!!.id))
+        val profile = rules().addonProfile(state.template!!)
         if (profile == null) {
-            if (!explicitIds.isNullOrEmpty()) throw CliktError("This template has no application or add-on module to install add-ons into.")
+            if (!explicitIds.isNullOrEmpty()) throw CliktError(ProjectRules.NO_ADDON_MODULE)
             state = state.copy(addons = emptyList(), addonProfile = null)
             return Outcome.AUTO
         }
@@ -822,11 +794,6 @@ class NewCommand internal constructor(
             null -> error("Searchable selection must support line input")
         }
     }
-
-    private fun localeDisplayName(code: String): String =
-        Locale.forLanguageTag(code.replace('_', '-'))
-            .getDisplayName(Locale.ENGLISH)
-            .ifEmpty { code }
 
     private fun stepPath(): Outcome {
         if (pathOpt != null || !interactive) {

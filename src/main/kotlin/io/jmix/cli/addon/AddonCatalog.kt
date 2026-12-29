@@ -2,6 +2,7 @@ package io.jmix.cli.addon
 
 import com.google.gson.JsonParser
 import com.vdurmont.semver4j.Semver
+import io.jmix.cli.generator.InvalidRequest
 import io.jmix.cli.util.PlatformVersions
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion
 import org.apache.maven.artifact.versioning.VersionRange
@@ -112,10 +113,10 @@ class AddonCatalog(val addons: List<Addon>) {
         val available = available(version, profile).associateBy { it.id }
         return ids.distinct().map { id ->
             val addon = addons.find { it.id == id }
-                ?: throw IOException("Unknown add-on '$id'. Run 'jmix new' without --addons to choose interactively.")
-            if (!installable(addon)) throw IOException("Add-on '$id' has no supported runtime dependency metadata in the Studio catalog. " +
+                ?: throw InvalidRequest("addons", "Unknown add-on '$id'. Run 'jmix new' without --addons to choose interactively.")
+            if (!installable(addon)) throw InvalidRequest("addons", "Add-on '$id' has no supported runtime dependency metadata in the Studio catalog. " +
                 "Follow the vendor's installation instructions.")
-            available[id] ?: throw IOException("Add-on '$id' is not compatible with Jmix $version and this template.")
+            available[id] ?: throw InvalidRequest("addons", "Add-on '$id' is not compatible with Jmix $version and this template.")
         }
     }
 

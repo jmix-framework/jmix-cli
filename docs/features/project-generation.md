@@ -115,6 +115,7 @@ the command result and output intact.
 - [NewCommand.kt](../../src/main/kotlin/io/jmix/cli/command/NewCommand.kt) — workflow and options.
 - [template](../../src/main/kotlin/io/jmix/cli/template) and
   [TemplateRepository.kt](../../src/main/kotlin/io/jmix/cli/repo/TemplateRepository.kt) — discovery and cache.
+- [ProjectRules.kt](../../src/main/kotlin/io/jmix/cli/generator/ProjectRules.kt) — defaults and checks of the settings.
 - [generator](../../src/main/kotlin/io/jmix/cli/generator) — bindings and rendering.
 - [JmixVersions.kt](../../src/main/kotlin/io/jmix/cli/util/JmixVersions.kt) — shared version logic.
 
